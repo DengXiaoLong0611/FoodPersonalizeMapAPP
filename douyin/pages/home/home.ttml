@@ -4,6 +4,7 @@
 <view class="hero"><view class="h">今天，去吃点喜欢的。</view><view>已收藏 {{rows.length}} 家 · 仅保存在本机</view><button bindtap="edit">＋ 记一家店</button></view>
 <input placeholder="搜索店名、地址或招牌菜" value="{{query}}" bindinput="search"/>
 <button class="soft" bindtap="locate">⌖ 按离我最近排序 · 直线距离</button>
+<map tt:if="{{hasMap}}" style="width:100%;height:480rpx;margin-top:24rpx" longitude="{{center.longitude}}" latitude="{{center.latitude}}" scale="15" markers="{{markers}}" bindmarkertap="marker"></map>
 <view class="card" tt:if="{{!shown.length}}">还没有匹配的小店。先记下第一口快乐吧。</view>
 <view class="card" tt:for="{{shown}}" tt:key="id">
 <view class="h">{{item.name}}</view>

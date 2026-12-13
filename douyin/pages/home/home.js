@@ -11,7 +11,10 @@ Page({
     origin: null,
   },
   onLoad() {
-    this.setData({ rows: tt.getStorageSync(key) || [] });
+    this.setData({
+      hasMap: !tt.canIUse || tt.canIUse("map"),
+      rows: tt.getStorageSync(key) || [],
+    });
     this.filter();
   },
   notify(title) {
@@ -40,7 +43,27 @@ Page({
           (a.meters === null ? Infinity : a.meters) -
           (b.meters === null ? Infinity : b.meters),
       );
-    this.setData({ shown });
+    const markers = shown
+      .filter((r) => Number.isFinite(r.latitude))
+      .map((r, i) => ({
+        id: i + 1,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        title: r.name,
+        iconPath: "/pin.png",
+        width: 32,
+        height: 38,
+      }));
+    const center = origin ||
+      markers[0] || { latitude: 22.5431, longitude: 114.0579 };
+    this.setData({ shown, markers, center });
+  },
+  marker(e) {
+    const id = Number(e.markerId || e.detail?.markerId);
+    const r = this.data.shown.filter((x) => Number.isFinite(x.latitude))[
+      id - 1
+    ];
+    if (r) this.open({ currentTarget: { dataset: { id: r.id } } });
   },
   search(e) {
     this.setData({ query: e.detail.value });

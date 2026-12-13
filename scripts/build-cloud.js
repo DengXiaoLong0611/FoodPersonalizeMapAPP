@@ -99,7 +99,7 @@ write(
 write(
   "sitemap.xml",
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    ["", "privacy.html", "terms.html"]
+    ["", "world/", "privacy.html", "terms.html"]
       .map((p) => "<url><loc>" + url + p + "</loc></url>")
       .join("") +
     "</urlset>",

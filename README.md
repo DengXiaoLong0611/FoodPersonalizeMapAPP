@@ -119,3 +119,17 @@ docs/superpowers/     已确认设计与执行计划
 ## 开源
 
 采用 MIT License。请勿将地图服务密钥、真实用户照片、云端导出数据或其他凭据提交到公开仓库。
+
+## Mobile / 手机端
+
+[Try the global food map](https://fanfan-food-map.vercel.app/world/) · English / 中文 · free, on-device storage. Pick one of nine starting cities or drag the map anywhere. Save a restaurant, dish and notes. English uses miles. No sign-up or payment. Clearing app data removes your pins.
+
+| 入口 | 适用场景 | 数据 |
+| --- | --- | --- |
+| douyin | 抖音开发者工具直接导入，手填或定位选店 | 本机 GCJ-02 |
+| npm run build:wechat | 生成 .local/wechat，微信开发者工具导入，无需云服务和语音插件 | 本机 GCJ-02 |
+| miniprogram | 原微信云开发版本 | 微信云端 GCJ-02 |
+| mobile | 全球网页版、Android 和 iOS 共用界面 | 设备内 WGS-84 |
+| 网站首页 | 深圳完整版、照片与恢复码 | Supabase WGS-84 |
+
+各入口存储独立。小程序须配置开发者 AppID、位置权限和隐私声明后做真机测试。Android 调试 APK 与 iOS 模拟器构建见 [Mobile builds](https://github.com/DengXiaoLong0611/FoodPersonalizeMapAPP/actions/workflows/mobile.yml)。模拟器包不能在 iPhone 安装。实现与验证见[发布说明](.agents/skills/food-map-launch/SKILL.md)。
