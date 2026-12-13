@@ -4,3 +4,4 @@ node_modules
 miniprogram/config.local.js
 project.private.config.json
 /public
+/mobile/www

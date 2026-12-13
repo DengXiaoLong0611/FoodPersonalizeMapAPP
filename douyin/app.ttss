@@ -1,0 +1,5 @@
+page{background:#fff9ef;color:#48372f;font-size:28rpx;line-height:1.65}
+.page{padding:36rpx 28rpx 100rpx}.eyebrow{letter-spacing:5rpx;color:#985540}.hero,.card{background:white;border-radius:36rpx;padding:32rpx;margin:26rpx 0;box-shadow:0 6rpx #eee3d1;word-break:break-all}.hero{background:#ffd7df}.h{font-weight:bold;font-size:40rpx;margin-bottom:16rpx}
+button{background:#48372f;color:white;font-size:28rpx;border-radius:24rpx;margin-top:18rpx;line-height:88rpx}
+.soft{background:#fff0bc;color:#48372f}.row{display:flex}.row button{flex:1;margin-right:6rpx}
+input,textarea{background:#fffdf7;border:2rpx solid #ebdfca;border-radius:20rpx;padding:22rpx;margin:18rpx 0;width:100%;box-sizing:border-box;height:94rpx}textarea{height:180rpx}

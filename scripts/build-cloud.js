@@ -34,7 +34,7 @@ write(
     .replace(
       "</header>",
       `</header>
-<details class="book"><summary>免费记 100 家 · 恢复码与常见问题</summary>
+<a style="display:block;margin-bottom:10px;color:#774333" href="/world/">English · 全球地图（仅存本机） ↗</a><details class="book"><summary>免费记 100 家 · 恢复码与常见问题</summary>
 <p>无需注册或绑卡。点「收藏一份美味」，在地图放大选点。定位可跳过，距离按直线估算。</p>
 <strong>换手机怎么办？</strong>
 <p>保存第一家店后，请把恢复码放进密码管理器。拥有它就能读写整本手帐。清除浏览器数据前请备份，丢失无法找回。</p>
@@ -108,3 +108,7 @@ write(
   "6fc02724309a49a1a971311094370bbd.txt",
   "6fc02724309a49a1a971311094370bbd",
 );
+require("node:child_process").execFileSync(process.execPath, ["build.js"], {
+  cwd: "mobile",
+});
+fs.cpSync("mobile/www", "public/world", { recursive: true });

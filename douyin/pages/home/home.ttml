@@ -1,0 +1,24 @@
+<view class="page">
+<view class="eyebrow">饭饭小地图　/　私藏手帐</view>
+<view tt:if="{{!editing}}">
+<view class="hero"><view class="h">今天，去吃点喜欢的。</view><view>已收藏 {{rows.length}} 家 · 仅保存在本机</view><button bindtap="edit">＋ 记一家店</button></view>
+<input placeholder="搜索店名、地址或招牌菜" value="{{query}}" bindinput="search"/>
+<button class="soft" bindtap="locate">⌖ 按离我最近排序 · 直线距离</button>
+<view class="card" tt:if="{{!shown.length}}">还没有匹配的小店。先记下第一口快乐吧。</view>
+<view class="card" tt:for="{{shown}}" tt:key="id">
+<view class="h">{{item.name}}</view>
+<view>喜欢 {{item.stars}} / 3　{{item.label}}</view>
+<view>{{item.dish}}</view><view>{{item.note}}</view><view>{{item.address}}</view>
+<view class="row"><button data-id="{{item.id}}" bindtap="open">看地图</button><button class="soft" data-id="{{item.id}}" bindtap="edit">编辑</button></view>
+</view></view>
+<view class="card" tt:else>
+<view class="h">记一口好吃的</view>
+<button class="soft" bindtap="choose">在地图选店 · 可跳过</button>
+<input data-field="name" maxlength="60" value="{{draft.name}}" bindinput="input" placeholder="店名（必填）"/>
+<input data-field="address" maxlength="200" value="{{draft.address}}" bindinput="input" placeholder="街道、商场和楼层"/>
+<input data-field="dish" maxlength="120" value="{{draft.dish}}" bindinput="input" placeholder="下次还想点的菜和价格"/>
+<textarea data-field="note" maxlength="500" value="{{draft.note}}" bindinput="input" placeholder="记下今天的味道"/>
+<view>喜欢程度 · {{draft.stars}} / 3</view>
+<view class="row"><button class="soft" bindtap="star" data-n="1">喜欢</button><button class="soft" bindtap="star" data-n="2">很喜欢</button><button class="soft" bindtap="star" data-n="3">超喜欢</button></view>
+<button bindtap="save">保存到本机</button><button class="soft" bindtap="cancel">取消</button><button tt:if="{{draft.id}}" class="soft" bindtap="remove">删除</button>
+</view></view>

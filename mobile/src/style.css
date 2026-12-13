@@ -1,0 +1,97 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff9ef;
+  color: #392e29;
+  font: 16px system-ui;
+}
+main {
+  max-width: 740px;
+  margin: auto;
+  padding: calc(14px + env(safe-area-inset-top)) 16px
+    calc(32px + env(safe-area-inset-bottom));
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header strong {
+  font-size: 20px;
+}
+h1 {
+  font-size: clamp(24px, 6vw, 34px);
+  margin: 10px 0 18px;
+  letter-spacing: -1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  border-radius: 15px;
+  padding: 12px;
+  min-height: 46px;
+  border: 1px solid #e3d8c8;
+  color: inherit;
+  background: white;
+  min-width: 0;
+}
+button {
+  background: #ffe597;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+input,
+select,
+textarea {
+  width: 100%;
+}
+.dark {
+  background: #41332c;
+  color: #fff;
+}
+#map {
+  height: 40vh;
+  min-height: 220px;
+  border-radius: 22px;
+  margin-top: 14px;
+  background: #e2ebde;
+}
+p {
+  font-size: 14px;
+  color: #795f51;
+  line-height: 1.5;
+}
+article,
+form {
+  background: #ffe0e3;
+  padding: 15px;
+  border-radius: 20px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+article:nth-child(even) {
+  background: #dcf0e4;
+}
+article button {
+  background: #fff;
+  font-size: 14px;
+}
+form > * {
+  margin: 4px 0;
+}
+article h3 {
+  margin: 0;
+}
+#list .row {
+  flex-wrap: wrap;
+}
+#lang {
+  font-size: 14px;
+}
