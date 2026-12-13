@@ -1,0 +1,5 @@
+{
+ "buildCommand":"node scripts/build-cloud.js",
+ "outputDirectory":"public",
+ "rewrites":[{"source":"/api/(.*)","destination":"/api/index"},{"source":"/media/(.*)","destination":"/api/index"}]
+}

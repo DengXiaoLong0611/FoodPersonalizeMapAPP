@@ -57,8 +57,10 @@ const foodMap = createMap($("#map"), {
     }
   },
   onRecord: (id) => openDetail(id),
-  onTileError() {
-    $("#tile-status").textContent = "在线底图暂不可用 · 深圳区界轮廓";
+  onTileError(failed = true) {
+    $("#tile-status").textContent = failed
+      ? "在线底图暂不可用 · 深圳区界轮廓"
+      : "街道地图 · 直线距离";
   },
 });
 const editor = new Editor({
@@ -147,6 +149,7 @@ function visibleRecords() {
   return records;
 }
 function renderStats() {
+  document.body.classList.toggle("empty-book", !state.records.length);
   const stats = [
     ["🍜", state.records.length, "家私藏好店"],
     [

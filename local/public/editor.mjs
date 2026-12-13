@@ -144,7 +144,7 @@ export class Editor {
         : origin
           ? [origin.latitude, origin.longitude]
           : [22.5431, 114.0579],
-      zoom: 14,
+      zoom: 16,
       onClick: (position) => this.setPosition(position),
     });
     if (selected) this.picker.setRecords([{ ...form, id: "selection" }]);

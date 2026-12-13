@@ -6,3 +6,6 @@ miniprogram/config.local.js
 !.env.example
 
 .local/
+
+.vercel/
+/public/

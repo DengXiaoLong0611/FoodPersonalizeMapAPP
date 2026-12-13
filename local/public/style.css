@@ -1472,3 +1472,17 @@ textarea.input {
   margin: 0;
   border: 0;
 }
+
+/* Keep the street map within reach before the first saved place. */
+.empty-book .stats {display:none}
+.empty-book .hero {margin-bottom:18px}
+@media (max-width: 640px) {
+  .empty-book .hero {min-height:165px;padding:16px}
+  .empty-book .hero h2 {font-size:22px;margin:8px 0}
+  .empty-book .hero-character {max-height:145px;max-width:35%}
+  .empty-book .hero-sticker {display:none}
+  .empty-book .little-label {display:none}
+  .empty-book .hero-copy p {max-width:190px}
+  #categories {flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}
+  #categories button {flex-shrink:0}
+}

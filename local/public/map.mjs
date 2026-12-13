@@ -4,20 +4,18 @@ export function createMap(
   element,
   {
     center = [22.553, 114.065],
-    zoom = 12,
+    zoom = 15,
     onClick,
     onRecord,
     onTileError,
   } = {},
 ) {
   const map = L.map(element, { zoomControl: true }).setView(center, zoom);
-  const tiles = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-    {
-      attribution: "Tiles © Esri, HERE, Garmin, OpenStreetMap contributors",
-      maxZoom: 18,
-    },
-  ).addTo(map);
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution:
+      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+    maxZoom: 19,
+  }).addTo(map);
   const markers = L.layerGroup().addTo(map);
   let originMarker;
   let line;
@@ -36,7 +34,7 @@ export function createMap(
         (await fetch("/data/shenzhen.json").then((response) =>
           response.json(),
         ));
-      if (destroyed) return;
+      if (destroyed || successes) return;
       offlineLayer = L.geoJSON(districtData, {
         style: {
           color: "#b4bd9d",
@@ -60,12 +58,20 @@ export function createMap(
       loadingOffline = false;
     }
   }
+  tiles.on("loading", () => {
+    failures = successes = 0;
+  });
   tiles.on("tileerror", () => {
     failures++;
     if (failures >= 3 && successes === 0) offline();
   });
   tiles.on("tileload", () => {
     successes++;
+    if (offlineLayer) {
+      offlineLayer.remove();
+      offlineLayer = null;
+      onTileError?.(false);
+    }
   });
   const fallbackTimer = setTimeout(() => {
     if (successes === 0) offline();
@@ -135,7 +141,7 @@ export function createMap(
       }
     },
     reset() {
-      map.setView([22.553, 114.065], 12);
+      map.setView([22.553, 114.065], 15);
     },
     destroy() {
       destroyed = true;

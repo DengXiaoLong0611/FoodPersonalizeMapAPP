@@ -2,6 +2,14 @@
 
 把好吃的，圈进小地图。面向深圳日常活动的个人美食微信小程序，中文界面，奶油白、桃粉、明黄和薄荷绿的手帐风格。
 
+## [打开饭饭小地图网页版](https://fanfan-food-map.vercel.app/)
+
+想找上次吃过的那碗牛肉粉？放大深圳街道，点选店址，记下爱吃的菜和价格。下次从你的位置按直线距离找回它。免注册，每本手帐免费记录 100 家店、40 张压缩照片。保存第一条记录后，请从首页常见问题备份恢复码，持码者可以访问整本手帐。
+
+网页版使用 Vercel 和 Supabase，与本机 SQLite 和微信数据独立。CSV 与 GeoJSON 导出已完成 Creem 沙盒验证，正式站暂不收费。查看[发布与验证说明](.agents/skills/food-map-launch/SKILL.md)。
+
+**Fanfan Map** is a private food diary for Shenzhen. Pin restaurants, save dishes and photos, and rediscover nearby favorites. [Try the Chinese web app](https://fanfan-food-map.vercel.app/).
+
 ## 先在电脑本地运行
 
 本地版已提供浏览器入口，使用 SQLite 和本机照片文件。准备 Node.js 24 或更新版本，在项目根目录运行。
@@ -16,7 +24,7 @@ npm start
 - 点击“记一口好吃的”，填写店名，在地图上点选位置，添加口味、照片、推荐菜和喜欢程度。
 - 点击“定位到我”并允许浏览器访问位置。定位不可用时，点击“设置我的位置”，在主地图上点选你所在的位置。
 - 距离由真实经纬度计算，目前显示直线距离。实际道路里程和交通用时可在后续接入路线服务。
-- 地图使用 Leaflet 与可免 Key 访问的 Esri World Street Map 底图。底图需要联网，页面包含来源标注。网络异常时自动显示项目内置的深圳行政区轮廓，仍可选点、记录和计算距离。内置轮廓数据来自 [DataV GeoAtlas](https://geo.datav.aliyun.com/areas_v3/bound/440300_full.json)。
+- 地图使用 Leaflet 与可免 Key 访问的 OpenStreetMap 底图。底图需要联网，页面包含来源标注。网络异常时自动显示项目内置的深圳行政区轮廓，仍可选点、记录和计算距离。内置轮廓数据来自 [DataV GeoAtlas](https://geo.datav.aliyun.com/areas_v3/bound/440300_full.json)。
 - 小勇者、小公主是这台电脑上的两个本地档案，分别保存自己的记录。角色插画和三级喜欢已内置。
 - 浏览器语音输入使用浏览器支持的语音识别服务，可能需要联网和麦克风授权。服务不可用时页面会给出文字输入提示。
 

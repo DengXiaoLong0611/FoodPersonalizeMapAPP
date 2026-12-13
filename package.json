@@ -7,7 +7,9 @@
     "check": "node scripts/check.js",
     "start": "node local/server.js",
     "dev": "node --watch local/server.js",
-    "test:browser": "node scripts/smoke-local.mjs"
+    "test:browser": "node scripts/smoke-local.mjs",
+    "build": "node scripts/build-cloud.js",
+    "test:cloud": "node scripts/test-cloud.mjs"
   },
   "dependencies": {
     "express": "^5.3.0",

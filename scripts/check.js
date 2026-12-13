@@ -16,6 +16,7 @@ const files = [
   ...walk("miniprogram"),
   ...walk("cloudfunctions"),
   ...walk("tests"),
+  ...walk("api"),
   ...walk("local"),
   ...walk("scripts"),
 ];
