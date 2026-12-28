@@ -13,7 +13,7 @@ description: 发布和验证饭饭小地图网页版，检查云端存储、地�
 
 - 跑 `node --env-file=.env.food --env-file=.env.sandbox scripts/test-delivery.mjs`。脚本在本机启动临时 API，向测试手帐发送模拟签名，不访问 Creem 收银台。核对晚到、退款先到、重复事件和三类导出，删除测试店铺，保留订单回执。真实沙盒交易及退款另验。并发发起结账时只允许一次创建，创建中返回 409，成功后 20 分钟内复用未付链接。
 - 商用前确认托管计划允许收款，Creem 商店通过审核，商品为固定含税 US$3.99 一次性付费，客服与恢复流程可用。在 Production 单独配置 FOOD_LIVE_PRODUCT、FOOD_LIVE_API_KEY、FOOD_LIVE_SECRET 与 FOOD_RETURN_URL（正式 HTTPS 首页加 ?paid=1），独立回调 /api/webhook/live 订阅 checkout.completed、refund.created、dispute.created。最后才设置 FOOD_LIVE_ENABLED=true 并重新部署。关闭开关停止新结账，保留退款通知和已购访问。禁止用真实交易做自动验收。
-- 入口 local/public/base-map.js 由深圳版和 mobile 共享。根目录和 mobile 可各自 npm ci，更新地图依赖时保持两份锁文件一致。验证高清矢量图、手动切换、无 WebGL、两源均断网时深圳轮廓、编辑选点和地图署名。OpenFreeMap 公共实例无可用性保证，保留降级路径。手帐和全球本地版均使用 WGS-84。
+- 入口 local/public/base-map.js 由深圳版和 mobile 共享。根目录和 mobile 可各自 npm ci，更新地图依赖时保持两份锁文件一致。验证高清矢量图、手动切换、无 WebGL、两源均断网时深圳轮廓、编辑选点和地图署名。OpenFreeMap 公共实例无可用性保证，保留降级路径。Leaflet 15 级对应 GL 14 级，OpenFreeMap Bright 的普通兴趣点从 GL 15 至 17 级逐批出现。补充餐饮标注仅在各自原始层尚未显示时启用，样式升级后复查 poi_r 图层名称、筛选和缩放阈值。手帐和全球本地版均使用 WGS-84。
 - 新项目从头执行迁移，现有云库按名称核对 books、delivery、refund_scope、checkout_lock，避免重复执行。Supabase 插件应用迁移时会生成独立时间戳。
 
 ## 移动端

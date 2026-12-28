@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 // Unit-test the layer adapter contract, including Leaflet's chainable
 // disableClickPropagation return value. No tile requests or GPU required.
-function setup(gl = true) {
+function setup(gl = true, zh = true) {
   const container = { dataset: {} };
   const button = { style: {} };
   let unload, layer, vector;
@@ -80,7 +80,12 @@ function setup(gl = true) {
   const fetch = async () => ({
     ok: true,
     json: async () => ({
-      layers: [{ id: "poi_r20", layout: { "text-field": ["get", "name"] } }],
+      layers: [1, 7, 20].map((rank, index) => ({
+        id: "poi_r" + rank,
+        minzoom: 15 + index,
+        filter: [">=", ["get", "rank"], rank],
+        layout: { "text-field": ["get", "name"] },
+      })),
     }),
   });
   vm.runInNewContext(fs.readFileSync("local/public/base-map.js", "utf8"), {
@@ -93,7 +98,7 @@ function setup(gl = true) {
     setTimeout,
     clearTimeout,
   });
-  window.fanfanBaseMap(map);
+  window.fanfanBaseMap(map, { zh });
   return {
     container,
     button,
@@ -133,6 +138,28 @@ test("高清图层保留中文注记，切换后忽略过期事件", async () =>
     await new Promise((resolve) => setImmediate(resolve));
     a.vector().events.webglcontextlost();
     assert.equal(a.container.dataset.basemap, "street");
+  } finally {
+    a.close();
+  }
+});
+
+test("默认缩放显示餐饮店名，普通兴趣点开始显示时取消补充标注", async () => {
+  const a = setup(true, false);
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    const { layers } = a.vector().options.style;
+    const early = layers.filter((l) => l.id.startsWith("fanfan-"));
+    assert.equal(early.length, 3);
+    for (const label of early) {
+      const source = layers.find((l) => l.id === label.id.slice(7));
+      assert.equal(label.minzoom, 14);
+      assert.equal(label.maxzoom, source.minzoom);
+      assert.deepEqual(label.filter[1], source.filter);
+      assert.ok(label.filter[2][2].includes("restaurant"));
+      assert.ok(!label.filter[2][2].includes("bank"));
+      assert.equal(label.layout["text-field"][1][1], "name:en");
+      assert.equal(label.layout["text-allow-overlap"], false);
+    }
   } finally {
     a.close();
   }

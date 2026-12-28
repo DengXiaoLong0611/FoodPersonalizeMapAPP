@@ -63,6 +63,55 @@
         };
       }
     }
+    // Leaflet zoom 15 maps to GL zoom 14. Bright hides every ranked POI
+    // at that scale. Keep each rank filter and stop at its native threshold.
+    const food = [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "bakery",
+      "bar",
+      "ice_cream",
+      "food_court",
+    ];
+    data.layers = data.layers.flatMap((layer) => {
+      if (
+        !/^poi_r\d+$/.test(layer.id) ||
+        !(layer.minzoom > 14) ||
+        !layer.filter ||
+        !layer.layout?.["text-field"]
+      )
+        return [layer];
+      return [
+        {
+          ...layer,
+          id: "fanfan-" + layer.id,
+          minzoom: 14,
+          maxzoom: layer.minzoom,
+          filter: [
+            "all",
+            layer.filter,
+            ["match", ["get", "class"], food, true, false],
+            [
+              "any",
+              ["has", "name"],
+              ["has", "name:zh"],
+              ["has", "name:en"],
+              ["has", "name:latin"],
+            ],
+          ],
+          layout: {
+            ...layer.layout,
+            "text-allow-overlap": false,
+            "icon-allow-overlap": false,
+            "text-font": ["Noto Sans Regular"],
+            "text-padding": 4,
+          },
+          paint: { ...layer.paint, "text-color": "#823447" },
+        },
+        layer,
+      ];
+    });
     return data;
   }
   window.fanfanBaseMap = function (map, { zh = true, change } = {}) {
