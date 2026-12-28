@@ -57,10 +57,14 @@ const foodMap = createMap($("#map"), {
     }
   },
   onRecord: (id) => openDetail(id),
-  onTileError(failed = true) {
+  onTileError(failed = true, mode) {
     $("#tile-status").textContent = failed
       ? "在线底图暂不可用 · 深圳区界轮廓"
-      : "街道地图 · 直线距离";
+      : mode === "hd"
+        ? "高清矢量图 · 直线距离"
+        : mode === "loading"
+          ? "正在加载高清地图…"
+          : "街道地图 · 直线距离";
   },
 });
 const editor = new Editor({
@@ -390,10 +394,11 @@ window.addEventListener("beforeunload", () => {
 renderProfiles();
 renderStats();
 if (state.origin) setOrigin(state.origin, state.origin.source || "手动选点");
-request("/api/status")
+export const statusReady = request("/api/status")
   .then((result) => {
     state.profiles = result.profiles;
     renderProfiles();
+    return result;
   })
   .catch((error) => toast(error.message));
-await loadRecords();
+loadRecords();

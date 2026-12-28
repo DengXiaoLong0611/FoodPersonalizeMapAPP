@@ -9,9 +9,42 @@ function verify(raw, signature, secret) {
     )
   );
 }
-function payment(event, product) {
-  const o = event.object;
-  if (!product || !o || o.mode !== "test") return;
+function config(env, zone) {
+  const live = zone === "live";
+  const prefix = live ? "FOOD_LIVE_" : "CREEM_";
+  const key = env[prefix + "API_KEY"],
+    product = env[prefix + "PRODUCT"],
+    secret = env[prefix + "SECRET"];
+  const enabled = live
+    ? env.VERCEL_ENV === "production" &&
+      env.FOOD_LIVE_ENABLED === "true" &&
+      /^creem_(?!test_).+/.test(key || "") &&
+      /^https:\/\//.test(env.FOOD_RETURN_URL || "")
+    : env.VERCEL_ENV !== "production" && key?.startsWith("creem_test_");
+  return {
+    key,
+    product,
+    secret,
+    enabled: !!(enabled && product && secret),
+    base: live ? "https://api.creem.io" : "https://test-api.creem.io",
+  };
+}
+function matchesProduct(p, product, zone) {
+  return (
+    !!p &&
+    p.id === product &&
+    p.mode === (zone === "live" ? "prod" : "test") &&
+    p.status === "active" &&
+    p.billing_type === "onetime" &&
+    !p.pay_what_you_want &&
+    p.price === 399 &&
+    p.currency === "USD" &&
+    p.tax_mode === "inclusive"
+  );
+}
+function payment(event, product, zone = "test") {
+  const o = event?.object;
+  if (!product || !o || o.mode !== (zone === "live" ? "prod" : "test")) return;
   if (["refund.created", "dispute.created"].includes(event.eventType)) {
     if (
       event.eventType === "refund.created" &&
@@ -29,7 +62,10 @@ function payment(event, product) {
   const order = o.order;
   const who = o.metadata?.book;
   if (
-    !/^test:[a-f0-9]{64}$/.test(who) ||
+    !new RegExp("^" + zone + ":[a-f0-9]{64}$").test(who) ||
+    !/^ch_[a-zA-Z0-9_-]+$/.test(o.id) ||
+    (order?.product && (order.product.id || order.product) !== product) ||
+    (order?.mode && order.mode !== o.mode) ||
     o.status !== "completed" ||
     o.units !== 1 ||
     order?.status !== "paid" ||
@@ -103,4 +139,4 @@ function exportBook(records, format) {
       .join("\r\n")
   );
 }
-module.exports = { verify, payment, exportBook };
+module.exports = { verify, payment, exportBook, config, matchesProduct };

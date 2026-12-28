@@ -1,4 +1,4 @@
-const cache = "fanfan-shell-1";
+const cache = "fanfan-shell-2";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -7,6 +7,7 @@ self.addEventListener("install", (e) =>
         c.addAll([
           "./",
           "./app.js",
+          "./base-map.js",
           "./style.css",
           "./lib/leaflet.css",
           "./lib/leaflet.js",

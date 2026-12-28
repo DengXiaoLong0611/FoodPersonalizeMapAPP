@@ -112,6 +112,13 @@ function createApp({ dataDir = path.join(__dirname, "..", ".local") } = {}) {
     "/vendor/leaflet",
     express.static(path.join(root, "node_modules", "leaflet", "dist")),
   );
+  for (const [name, source] of Object.entries(
+    require("../scripts/map-assets").files,
+  )) {
+    app.get("/vendor/gl/" + name, (req, res) =>
+      res.sendFile(path.join(root, source)),
+    );
+  }
   app.use("/assets", express.static(path.join(root, "miniprogram", "assets")));
   app.get("/domain.js", (req, res) => {
     const source = fs.readFileSync(

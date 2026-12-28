@@ -17,6 +17,8 @@ const files = [
   ...walk("cloudfunctions"),
   ...walk("tests"),
   ...walk("api"),
+  ...walk("mobile/src"),
+  "mobile/build.js",
   ...walk("local"),
   ...walk("scripts"),
 ];

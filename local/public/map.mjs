@@ -11,16 +11,10 @@ export function createMap(
   } = {},
 ) {
   const map = L.map(element, { zoomControl: true }).setView(center, zoom);
-  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    maxZoom: 19,
-  }).addTo(map);
   const markers = L.layerGroup().addTo(map);
   let originMarker;
   let line;
-  let failures = 0;
-  let successes = 0;
+  let unavailable = false;
   let districtData;
   let offlineLayer;
   let loadingOffline = false;
@@ -34,7 +28,7 @@ export function createMap(
         (await fetch("/data/shenzhen.json").then((response) =>
           response.json(),
         ));
-      if (destroyed || successes) return;
+      if (destroyed || !unavailable) return;
       offlineLayer = L.geoJSON(districtData, {
         style: {
           color: "#b4bd9d",
@@ -58,24 +52,17 @@ export function createMap(
       loadingOffline = false;
     }
   }
-  tiles.on("loading", () => {
-    failures = successes = 0;
+  window.fanfanBaseMap(map, {
+    change(mode) {
+      unavailable = mode === "offline";
+      if (unavailable) return offline();
+      if (offlineLayer) {
+        offlineLayer.remove();
+        offlineLayer = null;
+      }
+      onTileError?.(false, mode);
+    },
   });
-  tiles.on("tileerror", () => {
-    failures++;
-    if (failures >= 3 && successes === 0) offline();
-  });
-  tiles.on("tileload", () => {
-    successes++;
-    if (offlineLayer) {
-      offlineLayer.remove();
-      offlineLayer = null;
-      onTileError?.(false);
-    }
-  });
-  const fallbackTimer = setTimeout(() => {
-    if (successes === 0) offline();
-  }, 6500);
   map.on("click", (event) => {
     if (onClick)
       onClick({ latitude: event.latlng.lat, longitude: event.latlng.lng });
@@ -145,7 +132,6 @@ export function createMap(
     },
     destroy() {
       destroyed = true;
-      clearTimeout(fallbackTimer);
       map.remove();
     },
   };

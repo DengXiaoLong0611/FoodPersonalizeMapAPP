@@ -1155,7 +1155,7 @@ textarea.input {
   pointer-events: none;
 }
 .leaflet-control-attribution {
-  font-size: 8px !important;
+  font-size: 10px !important;
 }
 .shop-map-pin {
   background: none !important;

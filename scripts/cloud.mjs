@@ -22,7 +22,9 @@ window.compress = async (file) => {
 };
 try {
   window.bookKey = (await post("session")).account;
-  await import("./app.mjs");
+  const paid = new URLSearchParams(location.search).has("paid");
+  if (paid) history.replaceState(null, "", "/");
+  const app = import("./app.mjs");
   document.querySelector("#copy").onclick = async () => {
     try {
       prompt("请私密保存，不要发送给他人", (await post("code")).code);
@@ -40,9 +42,10 @@ try {
       toast(e.message);
     }
   };
-  let status = await request("/api/status");
-  if (status.checkout && new URLSearchParams(location.search).has("paid")) {
-    history.replaceState(null, "", "/");
+  const { statusReady } = await app;
+  let status = await statusReady;
+  if (!status) throw Error("导出权限暂不可用，请刷新重试。");
+  if (paid) {
     document.querySelector("details.book").open = true;
     for (let i = 0; !status.pro && i < 6; i++) {
       document.querySelector("#purchase").textContent =
@@ -59,22 +62,36 @@ try {
   const purchase = document.querySelector("#purchase");
   if (status.pro)
     purchase.innerHTML =
-      '<a href="/api/export/csv">下载 CSV</a> · <a href="/api/export/geojson">下载 GeoJSON</a>';
+      '<a href="/api/export/csv">下载 CSV</a> · <a href="/api/export/geojson">下载 GeoJSON</a> · <a href="/api/export/guide" target="_blank" rel="noopener">打印手册 / 存为 PDF</a>';
   else if (status.checkout) {
     purchase.innerHTML =
-      '<button class="button primary">测试结账 · $3.99</button>';
+      '<button class="button primary">' +
+      (status.sandbox ? "测试结账 · 不扣款" : "解锁手册和导出 · US$3.99") +
+      "</button><p>先收藏一家店并保存恢复码。将前往 Creem，付款方式以收银台为准。</p>";
     purchase.firstChild.onclick = async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = "正在打开收银台…";
       try {
         location.assign((await post("checkout")).url);
       } catch (err) {
         toast(err.message);
         btn.disabled = false;
+        btn.textContent = label;
       }
     };
-  }
+  } else if (!paid)
+    purchase.textContent = "导出暂未开放，当前不收款。记录、搜索和查看免费。";
 } catch (e) {
-  document.querySelector("#storage-status").textContent = "连接失败，请刷新";
+  document.querySelector("#purchase").textContent =
+    "暂时无法确认权益，请稍后刷新。";
+  if (!window.bookKey)
+    document.querySelector("#storage-status").textContent = "连接失败，请刷新";
   toast(e.message);
 }
+
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && document.querySelector("#purchase button:disabled"))
+    location.reload();
+});

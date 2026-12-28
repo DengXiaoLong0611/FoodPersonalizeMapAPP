@@ -23,18 +23,17 @@ const hint = t(
   "点地图记一家店，无需登录。",
 );
 $("hint").textContent = hint;
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution:
-    '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-})
-  .on("tileerror", () => {
-    $("hint").textContent = t(
-      "Map offline. Your list is still available.",
-      "底图暂不可用，仍可查看收藏。",
-    );
-  })
-  .addTo(map);
+window.fanfanBaseMap(map, {
+  zh,
+  change(mode) {
+    if (mode === "offline")
+      $("hint").textContent = t(
+        "Map offline. Your list is still available.",
+        "底图暂不可用，仍可查看收藏。",
+      );
+    else if (mode === "hd" || mode === "street") $("hint").textContent = hint;
+  },
+});
 let rows = JSON.parse(localStorage.fanfanPlaces || "[]"),
   origin,
   selection,
@@ -49,8 +48,8 @@ for (const [id, en, cn] of [
   ["add", "+ Pin", "+ 记一口"],
   [
     "privacy",
-    "Saved on this device only. Clearing app data removes your list. Map tiles use OpenStreetMap. Distances are straight-line estimates.",
-    "仅存本机，清除应用数据会丢失收藏。底图来自 OpenStreetMap，距离为直线估算。",
+    "Saved on this device only. Clearing app data removes your list. Map tiles use OpenFreeMap and OpenStreetMap. Distances are straight-line estimates.",
+    "仅存本机，清除应用数据会丢失收藏。底图来自 OpenFreeMap 和 OpenStreetMap，距离为直线估算。",
   ],
 ])
   $(id).textContent = t(en, cn);

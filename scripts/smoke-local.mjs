@@ -29,6 +29,7 @@ try {
   await page.getByText("第一口快乐，由你来记").waitFor();
   await page.waitForFunction(
     () =>
+      document.querySelector("#map").dataset.basemap === "hd" ||
       document.querySelectorAll(".leaflet-tile-loaded").length > 0 ||
       document.querySelector("#tile-status").textContent.includes("轮廓"),
     { timeout: 14000 },
@@ -194,7 +195,12 @@ try {
   await page.locator('#confirm-dialog [value="delete"]').click();
   await page.getByText("第一口快乐，由你来记").waitFor();
   const offlineContext = await browser.newContext();
-  await offlineContext.route("**/MapServer/tile/**", (route) => route.abort());
+  await offlineContext.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await offlineContext.route("https://tile.openstreetmap.org/**", (route) =>
+    route.abort(),
+  );
   const offlinePage = await offlineContext.newPage();
   await offlinePage.goto(address, { waitUntil: "domcontentloaded" });
   await offlinePage.waitForFunction(() =>

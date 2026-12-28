@@ -16,7 +16,13 @@ function client() {
       },
       body: form ? body : JSON.stringify(body),
     });
-    console.log(method, path.split("/").slice(0, 3).join("/"), r.status);
+    console.log(
+      method,
+      path.startsWith("/media/")
+        ? "/media/:id"
+        : path.split("/").slice(0, 3).join("/"),
+      r.status,
+    );
     assert.equal(r.status, status);
     if (r.headers.has("set-cookie"))
       cookie = r.headers.get("set-cookie").split(";")[0];
@@ -30,6 +36,13 @@ const a = client(),
   b = client();
 await a("/api/status", 401);
 await Promise.all([a("/api/session", 200, {}), b("/api/session", 200, {})]);
+const initial = await a("/api/status");
+assert.equal(initial.pro, false);
+if (!initial.checkout) await a("/api/checkout", 403, {});
+for (const format of ["csv", "geojson", "guide"])
+  await a("/api/export/" + format, 403);
+for (const hook of ["/api/webhook", "/api/webhook/live"])
+  await a(hook, 400, {});
 const { code } = await a("/api/code", 200, {});
 const form = new FormData();
 form.append(

@@ -34,7 +34,8 @@ app.use((req, res, next) => {
   if (
     req.method !== "GET" &&
     req.get("X-Food-Map") !== "local" &&
-    req.path !== "/api/webhook"
+    req.path !== "/api/webhook" &&
+    req.path !== "/api/webhook/live"
   )
     fail("请从地图操作", 403);
   next();
@@ -47,41 +48,48 @@ app.use(
     },
   }),
 );
-const { verify, payment, exportBook } = require("../local/commerce");
-const { CREEM_SECRET, CREEM_PRODUCT, CREEM_API_KEY } = process.env;
-const checkout =
-  zone === "test" &&
-  !!CREEM_PRODUCT &&
-  CREEM_API_KEY?.startsWith("creem_test_") &&
-  !!CREEM_SECRET;
-async function entitled(data) {
-  if (!data.transaction) return false;
-  return !(await call("refund:" + data.transaction, "read")).rev;
+const {
+  verify,
+  payment,
+  exportBook,
+  config,
+  matchesProduct,
+} = require("../local/commerce");
+const { guide } = require("../local/guide");
+const store = config(process.env, zone);
+const entitled = (who) => call(who, "entitled");
+function webhook(mode) {
+  const { secret, product } = config(process.env, mode);
+  return async (req, res) => {
+    if (!req.raw || !verify(req.raw, req.get("creem-signature"), secret))
+      fail("签名无效", 400);
+    const result = payment(req.body, product, mode);
+    if (!result) return res.sendStatus(204);
+    if (result.reverse) {
+      const key = (mode === "live" ? "refund:live:" : "refund:") + result.tx;
+      const book = await call(key, "read");
+      if (
+        !book.rev &&
+        !(await call(key, "write", { rev: 0, data: { reversed: true } }))
+      )
+        fail("请重试", 409);
+    } else if (
+      !(await call(result.who, "settle", { id: result.id, tx: result.tx }))
+    ) {
+      fail("订单不匹配", 409);
+    }
+    res.sendStatus(204);
+  };
 }
-app.post("/api/webhook", async (req, res) => {
-  if (!req.raw || !verify(req.raw, req.get("creem-signature"), CREEM_SECRET))
-    fail("签名无效", 400);
-  const result = payment(req.body, CREEM_PRODUCT);
-  if (!result) return res.sendStatus(204);
-  const key = result.reverse ? "refund:" + result.tx : result.who;
-  const book = await call(key, "read");
-  if (result.reverse) book.data.reversed = true;
-  else {
-    if (book.data.transaction === result.tx) return res.sendStatus(204);
-    if (!result.id || book.data.checkout !== result.id) fail("订单不匹配", 409);
-    book.data.transaction = result.tx;
-    delete book.data.checkout;
-  }
-  if (!(await call(key, "write", book))) fail("请重试", 409);
-  res.sendStatus(204);
-});
+app.post("/api/webhook", webhook("test"));
+app.post("/api/webhook/live", webhook("live"));
 function cookie(req) {
   return req.headers.cookie?.match(/(?:^|; *)food=([a-f0-9]{64})(?:;|$)/)?.[1];
 }
 app.post("/api/session", async (req, res) => {
-  const code = req.body.code || cookie(req) || randomBytes(32).toString("hex");
+  const code = req.body?.code || cookie(req) || randomBytes(32).toString("hex");
   if (typeof code !== "string" || !valid.test(code)) fail("恢复码格式不正确");
-  if (req.body.code && !(await call(owner(code), "read")).rev)
+  if (req.body?.code && !(await call(owner(code), "read")).rev)
     fail("没有找到已保存的手帐");
   res.cookie("food", code, {
     httpOnly: true,
@@ -103,15 +111,24 @@ app.use((req, res, next) => {
   next();
 });
 app.post("/api/checkout", async (req, res) => {
-  if (!checkout) fail("暂未开放", 403);
+  if (!store.enabled) fail("暂未开放", 403);
   const book = await call(req.owner, "read");
-  if (!book.data.records?.length || (await entitled(book.data)))
+  if (!book.data.records?.length || (await entitled(req.owner)))
     fail("请先收藏店铺或检查已有权益");
-  const r = await fetch("https://test-api.creem.io/v1/checkouts", {
+  const product = await fetch(
+    store.base + "/v1/products?product_id=" + encodeURIComponent(store.product),
+    {
+      headers: { "x-api-key": store.key },
+      signal: AbortSignal.timeout(7000),
+    },
+  );
+  if (!product.ok || !matchesProduct(await product.json(), store.product, zone))
+    fail("商品配置与标价不符，已停止结账", 409);
+  const r = await fetch(store.base + "/v1/checkouts", {
     method: "POST",
-    headers: { "x-api-key": CREEM_API_KEY, "content-type": "application/json" },
+    headers: { "x-api-key": store.key, "content-type": "application/json" },
     body: JSON.stringify({
-      product_id: CREEM_PRODUCT,
+      product_id: store.product,
       units: 1,
       request_id:
         "map-" + req.owner.slice(5) + "-" + Math.floor(Date.now() / 1800000),
@@ -125,22 +142,34 @@ app.post("/api/checkout", async (req, res) => {
   const result = await r.json();
   if (
     !result.id ||
+    result.mode !== (zone === "live" ? "prod" : "test") ||
+    (result.product?.id || result.product) !== store.product ||
     !/^https:\/\/(test-)?(checkout\.)?(www\.)?creem\.io\//.test(
       result.checkout_url,
     )
   )
     fail("收银台地址无效", 502);
-  book.data.checkout = result.id;
-  if (!(await call(req.owner, "write", book))) fail("请重试", 409);
+  if (!(await call(req.owner, "register", { id: result.id })))
+    fail("请重试", 409);
   res.json({ url: result.checkout_url });
 });
 app.get("/api/export/:format", async (req, res) => {
-  const { data } = await call(req.owner, "read");
-  if (!(await entitled(data))) fail("请先解锁导出", 403);
+  if (!(await entitled(req.owner))) fail("请先解锁导出", 403);
   const format = req.params.format;
+  const { data } = await call(req.owner, "read");
+  if (format === "guide")
+    return res
+      .set({
+        "Content-Security-Policy":
+          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+        "X-Robots-Tag": "noindex, nofollow",
+      })
+      .type("html")
+      .send(guide(data.records || []));
   if (!["csv", "geojson"].includes(format)) fail("格式无效");
   res
     .attachment("fanfan." + format)
+    .type(format === "csv" ? "text/csv" : "application/geo+json")
     .send(exportBook(data.records || [], format));
 });
 app.post("/api/code", (req, res) => res.json({ code: cookie(req) }));
@@ -188,14 +217,14 @@ app.post("/api/uploads/release", async (req, res) => {
   res.json({ released: req.body.urls });
 });
 app.get("/api/status", async (req, res) => {
-  const { data } = await call(req.owner, "read");
   res.json({
     profiles: [
       { id: "link", nickname: "小勇者" },
       { id: "zelda", nickname: "小公主" },
     ],
-    pro: await entitled(data),
-    checkout: !!checkout,
+    pro: await entitled(req.owner),
+    checkout: store.enabled,
+    sandbox: zone === "test",
   });
 });
 app.get("/api/records", async (req, res) => {
@@ -274,7 +303,9 @@ app.all(["/api/records", "/api/records/:id"], async (req, res) => {
   res.status(id ? 200 : 201).json(remove ? { ok: true } : { record: saved });
 });
 app.use((err, req, res, next) => {
-  const status = err.status || 500;
+  const status = err instanceof multer.MulterError ? 413 : err.status || 500;
+  if (status === 413)
+    return res.status(413).json({ error: "内容过大，请缩小后再试" });
   res
     .status(status)
     .json({ error: status >= 500 ? "服务暂不可用，请稍后重试" : err.message });
