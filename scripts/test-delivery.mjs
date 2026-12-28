@@ -66,24 +66,41 @@ try {
     }
   };
   await exports(403);
-  const register = async () => {
-    const id = "ch_" + randomUUID().replaceAll("-", "");
+  async function rpc(op, arg) {
     const r = await fetch(
       "https://lpqrnajipgwxfmwxxhtl.supabase.co/rest/v1/rpc/food_call",
       {
         method: "POST",
         headers: { apikey: FOOD_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          secret: FOOD_SECRET,
-          who,
-          op: "register",
-          arg: { id },
-        }),
+        body: JSON.stringify({ secret: FOOD_SECRET, who, op, arg }),
       },
     );
-    assert.equal(await r.json(), true);
+    assert.equal(r.status, 200);
+    return r.json();
+  }
+  const register = async () => {
+    const id = "ch_" + randomUUID().replaceAll("-", "");
+    assert.equal(await rpc("register", { id }), true);
     return id;
   };
+  const intents = [randomUUID(), randomUUID()].map((nonce) => ({
+    nonce,
+    product: CREEM_PRODUCT,
+  }));
+  const locks = await Promise.all(intents.map((arg) => rpc("reserve", arg)));
+  assert.equal(locks.filter((r) => r.reserved).length, 1);
+  const winner = locks.findIndex((r) => r.reserved);
+  const first = "ch_" + randomUUID().replaceAll("-", "");
+  const finish = { id: first, url: "https://example.invalid/checkout" };
+  assert.equal(
+    (await rpc("finish", { ...intents[1 - winner], ...finish })).error,
+    "busy",
+  );
+  assert.equal(
+    (await rpc("finish", { ...intents[winner], ...finish })).saved,
+    true,
+  );
+  assert.equal((await rpc("reserve", intents[1 - winner])).url, finish.url);
   const event = (id, tx) => ({
     eventType: "checkout.completed",
     object: {
@@ -117,7 +134,7 @@ try {
       status: "succeeded",
     },
   });
-  const id = await register(),
+  const id = first,
     second = await register();
   const tx = "tran_" + randomUUID().replaceAll("-", ""),
     other = tx + "2";

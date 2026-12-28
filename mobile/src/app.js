@@ -26,6 +26,7 @@ $("hint").textContent = hint;
 window.fanfanBaseMap(map, {
   zh,
   change(mode) {
+    if (!$("editor").hidden) return;
     if (mode === "offline")
       $("hint").textContent = t(
         "Map offline. Your list is still available.",

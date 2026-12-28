@@ -1,4 +1,4 @@
-const cache = "fanfan-shell-2";
+const cache = "fanfan-shell-3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches

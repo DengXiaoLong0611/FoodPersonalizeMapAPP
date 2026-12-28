@@ -77,7 +77,10 @@
     button.type = "button";
     button.style.cssText =
       "background:white;color:#382f27;font:600 13px system-ui;min-height:36px;padding:6px 11px;border-radius:10px;border:1px solid #0002;box-shadow:0 2px 6px #0002;cursor:pointer";
-    control.onAdd = () => L.DomEvent.disableClickPropagation(button);
+    control.onAdd = () => {
+      L.DomEvent.disableClickPropagation(button);
+      return button;
+    };
     control.addTo(map);
     map.setMinZoom(2);
     map.setMaxZoom(19);

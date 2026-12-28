@@ -110,11 +110,14 @@ app.use((req, res, next) => {
     fail("手帐已切换，请刷新", 409);
   next();
 });
+function checkoutUrl(value) {
+  return (
+    typeof value === "string" &&
+    /^https:\/\/(test-)?(checkout\.)?(www\.)?creem\.io\//.test(value)
+  );
+}
 app.post("/api/checkout", async (req, res) => {
   if (!store.enabled) fail("暂未开放", 403);
-  const book = await call(req.owner, "read");
-  if (!book.data.records?.length || (await entitled(req.owner)))
-    fail("请先收藏店铺或检查已有权益");
   const product = await fetch(
     store.base + "/v1/products?product_id=" + encodeURIComponent(store.product),
     {
@@ -124,14 +127,23 @@ app.post("/api/checkout", async (req, res) => {
   );
   if (!product.ok || !matchesProduct(await product.json(), store.product, zone))
     fail("商品配置与标价不符，已停止结账", 409);
+  const nonce = randomUUID();
+  const intent = await call(req.owner, "reserve", {
+    nonce,
+    product: store.product,
+  });
+  if (intent.error === "empty") fail("请先收藏一家店并保存恢复码");
+  if (intent.error === "paid") fail("手帐已解锁，请刷新", 409);
+  if (intent.url && checkoutUrl(intent.url))
+    return res.json({ url: intent.url });
+  if (!intent.reserved) fail("结账正在处理中，请稍后再试", 409);
   const r = await fetch(store.base + "/v1/checkouts", {
     method: "POST",
     headers: { "x-api-key": store.key, "content-type": "application/json" },
     body: JSON.stringify({
       product_id: store.product,
       units: 1,
-      request_id:
-        "map-" + req.owner.slice(5) + "-" + Math.floor(Date.now() / 1800000),
+      request_id: "map-" + nonce,
       success_url:
         process.env.FOOD_RETURN_URL || "http://localhost:3187/?paid=1",
       metadata: { book: req.owner },
@@ -144,12 +156,18 @@ app.post("/api/checkout", async (req, res) => {
     !result.id ||
     result.mode !== (zone === "live" ? "prod" : "test") ||
     (result.product?.id || result.product) !== store.product ||
-    !/^https:\/\/(test-)?(checkout\.)?(www\.)?creem\.io\//.test(
-      result.checkout_url,
-    )
+    !checkoutUrl(result.checkout_url)
   )
     fail("收银台地址无效", 502);
-  if (!(await call(req.owner, "register", { id: result.id })))
+  if (
+    !(
+      await call(req.owner, "finish", {
+        nonce,
+        id: result.id,
+        url: result.checkout_url,
+      })
+    ).saved
+  )
     fail("请重试", 409);
   res.json({ url: result.checkout_url });
 });
