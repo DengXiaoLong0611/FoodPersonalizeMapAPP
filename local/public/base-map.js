@@ -192,7 +192,7 @@
       };
       state("loading");
       controller = new AbortController();
-      timer = setTimeout(fallback, 9500);
+      timer = setTimeout(fallback, 18000);
       try {
         if (!window.WebGL2RenderingContext) return fallback();
         const [spec] = await Promise.all([
@@ -218,6 +218,26 @@
         layer.addTo(map);
         active = layer;
         const gl = layer.getMaplibreMap();
+        // Leaflet resizes its pane separately from MapLibre. Synchronize the
+        // backing viewport after layout and when an off-screen map appears.
+        const repaint = () => {
+          if (generation !== id) return;
+          gl.resize?.();
+          gl.triggerRepaint?.();
+        };
+        let observer;
+        if (window.IntersectionObserver) {
+          observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) repaint();
+          });
+          observer.observe(container);
+        }
+        const afterLayout = () => requestAnimationFrame(repaint);
+        map.on?.("resize zoomend", afterLayout);
+        gl.once("remove", () => {
+          observer?.disconnect();
+          map.off?.("resize zoomend", afterLayout);
+        });
         gl.on("webglcontextlost", fallback);
         gl.on("error", (e) => {
           if (e.sourceId === "openmaptiles" || e.error?.status >= 500)
@@ -226,6 +246,7 @@
         gl.once("load", () => {
           if (id !== generation) return;
           clearTimeout(timer);
+          repaint();
           state("hd");
         });
       } catch {

@@ -9,8 +9,30 @@ function setup(gl = true, zh = true) {
   const container = { dataset: {} };
   const button = { style: {} };
   let unload, layer, vector;
+  const listeners = new Map();
+  const paint = { resize: 0, repaint: 0 };
+  let visibility,
+    disconnected = false;
+  class IntersectionObserver {
+    constructor(callback) {
+      visibility = callback;
+    }
+    observe(el) {
+      assert.equal(el, container);
+    }
+    disconnect() {
+      disconnected = true;
+    }
+  }
   const map = {
     getContainer: () => container,
+    on(event, callback) {
+      listeners.set(event, callback);
+    },
+    off(event, callback) {
+      assert.equal(listeners.get(event), callback);
+      listeners.delete(event);
+    },
     setMinZoom() {},
     setMaxZoom() {},
     once(event, cb) {
@@ -53,6 +75,12 @@ function setup(gl = true, zh = true) {
       vector = {
         options,
         events,
+        resize() {
+          paint.resize++;
+        },
+        triggerRepaint() {
+          paint.repaint++;
+        },
         on(name, cb) {
           events[name] = cb;
         },
@@ -60,10 +88,20 @@ function setup(gl = true, zh = true) {
           events[name] = cb;
         },
       };
-      return { addTo() {}, getMaplibreMap: () => vector, remove() {} };
+      return {
+        addTo() {},
+        getMaplibreMap: () => vector,
+        remove() {
+          events.remove?.();
+        },
+      };
     },
   };
-  const window = { WebGL2RenderingContext: gl, devicePixelRatio: 3 };
+  const window = {
+    WebGL2RenderingContext: gl,
+    devicePixelRatio: 3,
+    IntersectionObserver,
+  };
   const document = {
     currentScript: { src: "https://example.org/world/base-map.js" },
     head: {
@@ -95,6 +133,8 @@ function setup(gl = true, zh = true) {
     URL,
     fetch,
     AbortController,
+    IntersectionObserver,
+    requestAnimationFrame: (callback) => callback(),
     setTimeout,
     clearTimeout,
   });
@@ -105,6 +145,10 @@ function setup(gl = true, zh = true) {
     close: () => unload(),
     street: () => layer,
     vector: () => vector,
+    paint,
+    listeners,
+    visible: (value) => visibility([{ isIntersecting: value }]),
+    disconnected: () => disconnected,
   };
 }
 test("无 WebGL 自动切街道，瓦片连续失败降级，恢复后清除错误", () => {
@@ -160,6 +204,27 @@ test("默认缩放显示餐饮店名，普通兴趣点开始显示时取消补�
       assert.equal(label.layout["text-field"][1][1], "name:en");
       assert.equal(label.layout["text-allow-overlap"], false);
     }
+  } finally {
+    a.close();
+  }
+});
+
+test("画布在载入、滚动可见和缩放后同步尺寸，切换底图后不再重绘", async () => {
+  const a = setup();
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    a.vector().events.load();
+    a.visible(false);
+    assert.deepEqual(a.paint, { resize: 1, repaint: 1 });
+    a.visible(true);
+    const queued = a.listeners.get("resize zoomend");
+    queued();
+    assert.deepEqual(a.paint, { resize: 3, repaint: 3 });
+    a.button.onclick();
+    assert.ok(a.disconnected());
+    assert.equal(a.listeners.size, 0);
+    queued();
+    assert.deepEqual(a.paint, { resize: 3, repaint: 3 });
   } finally {
     a.close();
   }
