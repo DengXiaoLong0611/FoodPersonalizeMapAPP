@@ -23,6 +23,24 @@
     本机模拟 · 店铺与位置均为示例，重置或服务重启后清空。请勿填写真实隐私信息。
   </p>
   <main></main>
+  <dialog id="meal">
+    <form>
+      <h2>一起吃过</h2>
+      <label>日期<input type="date" name="day" required /></label>
+      <label>我的评价<input name="review" maxlength="100" /></label>
+      <label
+        >分享一张缩略图<input type="file" name="picture" accept="image/*"
+      /></label>
+      <label><input type="checkbox" name="clear" />移除旧照片</label>
+      <p>每人每店保留最近一次记录，搭子可见。</p>
+      <nav>
+        <button type="button" id="back">取消</button
+        ><button type="button" id="remove">删除我的记录</button
+        ><button class="primary">保存并分享</button>
+      </nav>
+    </form>
+  </dialog>
+  <dialog id="photo"><img alt="用餐照片" /><button>关闭</button></dialog>
   <div id="status" role="status"></div>
   <script src="/leaflet/leaflet.js"></script>
   <script type="module" src="/duo.js"></script>

@@ -165,11 +165,9 @@ test("读取途中撤回餐厅、停止位置或解绑，不返回旧快照", as
   for (const op of ["share", "point", "leave"]) {
     const { run, bind, store, db } = fixture();
     const session = await bind("a", "b");
-    await store
-      .doc("shop")
-      .set({
-        data: { _openid: "a", name: "小馆", latitude: 22.51, longitude: 114 },
-      });
+    await store.doc("shop").set({
+      data: { _openid: "a", name: "小馆", latitude: 22.51, longitude: 114 },
+    });
     await run("a", "share", { session, id: "shop", enabled: true });
     await run("a", "point", {
       session,
@@ -184,4 +182,82 @@ test("读取途中撤回餐厅、停止位置或解绑，不返回旧快照", as
     };
     await assert.rejects(run("b", "view"), /共享内容已更新/);
   }
+});
+
+test("推荐最小化较远距离，双方一致，不计私有店，停止分享后无推荐", async () => {
+  const { run, bind, store } = fixture(),
+    session = await bind("a", "b");
+  for (const [id, owner, longitude] of [
+    ["a1", "a", 114],
+    ["b1", "b", 114.06],
+    ["p", "a", 114.05],
+  ]) {
+    await store
+      .doc(id)
+      .set({ data: { _openid: owner, name: id, latitude: 22.54, longitude } });
+    if (id !== "p") await run(owner, "share", { session, id, enabled: true });
+  }
+  for (const [user, longitude] of [
+    ["a", 114],
+    ["b", 114.1],
+  ])
+    await run(user, "point", {
+      session,
+      point: { latitude: 22.54, longitude },
+    });
+  for (const user of ["a", "b"])
+    assert.equal((await run(user, "view")).pick, "b1");
+  await run("a", "point", { session, point: null });
+  assert.equal((await run("b", "view")).pick, null);
+});
+test("双向心愿、各自评价、按需加载照片、撤回重分享和删除清理", async () => {
+  const { db, run, bind, store, rows } = fixture(),
+    session = await bind("a", "b");
+  const id = "shop",
+    args = { id, session, enabled: true };
+  const visit = { ...args, date: "2026-01-12", review: "我的记录" };
+  const photo = require("fs")
+    .readFileSync("miniprogram/assets/hero-moods.jpg")
+    .toString("base64");
+  // Small JPEG fixture for storage transport (the client sends compressed thumbnails).
+  const thumbnail = Buffer.concat([
+    Buffer.from(photo, "base64").subarray(0, 32),
+    Buffer.from([255, 217]),
+  ]).toString("base64");
+  await store.doc(id).set({ data: { _openid: "a", name: "a" } });
+  await assert.rejects(run("b", "visit", visit));
+  await run("a", "share", args);
+  await run("a", "wish", args);
+  assert.equal((await run("b", "view")).shops[0].together, false);
+  await run("b", "wish", args);
+  await assert.rejects(run("a", "visit", { ...visit, date: "2025-02-30" }));
+  await assert.rejects(run("a", "visit", { ...visit, photo: "html" }));
+  await run("a", "visit", { ...visit, photo: thumbnail });
+  await run("b", "visit", { ...visit, review: "搭子的记录" });
+  const view = (await run("a", "view")).shops[0];
+  assert.ok(view.together && view.visited && view.visit.hasPhoto);
+  assert.equal(view.peerVisit.review, "搭子的记录");
+  assert.equal(view.visit.review, visit.review);
+  assert.equal(view.visit.photo, undefined);
+  assert.equal(
+    (await run("b", "photo", { ...args, own: false })).photo,
+    thumbnail,
+  );
+  await assert.rejects(run("c", "photo", args));
+  await run("a", "share", { ...args, enabled: false });
+  await assert.rejects(run("b", "photo", args));
+  await run("a", "share", args);
+  const after = (await run("b", "view")).shops[0];
+  assert.ok(!after.visited && !after.together);
+  await run("b", "visit", { ...visit, photo: thumbnail });
+  await db.runTransaction((tx) =>
+    require("../cloudfunctions/api/pair").removeShop(
+      tx,
+      async (ref) => (await ref.get()).data,
+      "a",
+      id,
+    ),
+  );
+  assert.ok(!JSON.stringify([...rows.values()]).includes(thumbnail));
+  assert.equal((await run("b", "view")).shops.length, 0);
 });

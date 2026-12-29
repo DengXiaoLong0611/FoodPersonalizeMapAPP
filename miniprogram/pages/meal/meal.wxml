@@ -1,0 +1,13 @@
+<view class="page">
+  <view class="eyebrow">一起吃过 · {{name}}</view>
+  <view class="title">记下这一餐</view>
+  <picker mode="date" value="{{date}}" end="{{today}}" bindchange="dateChange">用餐日期　{{date}}　›</picker>
+  <textarea maxlength="100" placeholder="点了什么？下次还想再来吗？" value="{{review}}" bindinput="input"/>
+  <image wx:if="{{preview}}" src="{{preview}}" mode="aspectFit"/>
+  <button bindtap="choose" disabled="{{busy}}">{{preview || existing?'更换照片':'添加一张照片'}}</button>
+  <button wx:if="{{preview || existing}}" class="secondary" bindtap="removePhoto">移除照片</button>
+  <view class="subtitle">每家店保留你最近一次的日期、评价和一张缩略图。保存后搭子可见，更新将替换你的上次记录。撤回店铺或解绑会清除双方的用餐记录。</view>
+  <button bindtap="save" disabled="{{busy || !id}}">保存并分享给搭子</button>
+  <button wx:if="{{editing}}" class="secondary" disabled="{{busy}}" bindtap="remove">删除我的用餐记录</button>
+</view>
+<canvas id="thumb" type="2d" style="position:fixed;left:-500px;top:0;width:240px;height:240px;"/>

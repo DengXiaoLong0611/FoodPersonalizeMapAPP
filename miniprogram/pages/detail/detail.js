@@ -155,7 +155,7 @@ Page({
   async remove() {
     const response = await wx.showModal({
       title: "删除这份美食记忆？",
-      content: "店铺、菜品和云端照片都会一起移除。",
+      content: "店铺、菜品和照片都会移除。若已共享，双方在此店的心愿与用餐记录也会清除。",
       confirmText: "删除",
       confirmColor: "#c45262",
     });

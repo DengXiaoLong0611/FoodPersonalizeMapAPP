@@ -67,7 +67,10 @@ exports.main = async (event) => {
     if (!openid) throw rejection("请在微信中登录后使用");
     switch (event.action) {
       case "pair":
-        return { ok: true, data: await require("./pair")(db, readOptional, openid, event) };
+        return {
+          ok: true,
+          data: await require("./pair")(db, readOptional, openid, event),
+        };
       case "login": {
         const id = crypto.createHash("sha256").update(openid).digest("hex");
         const user = db.collection("users").doc(id);
@@ -210,6 +213,12 @@ exports.main = async (event) => {
           const old = (await reference.get()).data;
           assertOwner(old, openid);
           assertVersion(old, event.version);
+          await require("./pair").removeShop(
+            transaction,
+            readOptional,
+            openid,
+            event.id,
+          );
           await reference.remove();
           return photos(old);
         });

@@ -79,6 +79,7 @@ app.post("/simulate", (req, res) => {
           .set({ data: { ...record, _openid: user } });
       } else if (op !== "view") {
         const result = await data.run(user, op, args);
+        if (op === "photo") return res.json(result);
         if (op === "invite") invitation = { ...result, user };
         if (["cancel", "accept"].includes(op)) invitation = null;
       }

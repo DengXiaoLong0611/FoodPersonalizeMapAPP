@@ -183,3 +183,39 @@ button.primary {
     padding: 8px;
   }
 }
+.dinner {
+  background: #fff3c8;
+  padding: 12px 16px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.tabs button {
+  font-size: clamp(11px, 2.9vw, 13px);
+  padding-inline: 2px;
+}
+dialog {
+  border: 0;
+  border-radius: 20px;
+  color: inherit;
+  padding: 24px;
+  width: min(400px, 94vw);
+}
+dialog::backdrop {
+  background: #30282380;
+}
+dialog label,
+dialog img {
+  display: block;
+  margin: 14px 0;
+}
+dialog img {
+  width: 100%;
+}
+dialog input:not([type="checkbox"]) {
+  display: block;
+  padding: 8px;
+  width: 100%;
+  border: 1px solid #ddd1bd;
+  border-radius: 10px;
+}

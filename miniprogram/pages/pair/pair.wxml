@@ -32,19 +32,38 @@
       <button wx:if="{{hasPoint}}" class="soft" bindtap="stop">停止分享我的出发点</button>
       <view class="fine">仅使用单次位置，1 小时有效。下拉刷新查看最新距离。</view>
     </view>
-    <view class="actions">
+    <view class="paper dinner">
+      <view class="eyebrow">今晚吃什么</view>
+      <block wx:if="{{pick}}">
+        <view class="heading">{{pick.name}}</view>
+        <view>距我 {{pick.fromMe}} 米 · 距搭子 {{pick.fromPeer}} 米</view>
+        <view class="fine">优先让更远的一方少走，再比较双方距离差。</view>
+      </block>
+      <view wx:else>分享一家店，两人都设置出发点后即可推荐。</view>
+    </view>
+    <view class="actions filters">
       <button wx:for="{{tabs}}" wx:key="*this" class="{{filter===index?'':'soft'}}" data-index="{{index}}" bindtap="tab">{{item}}</button>
     </view>
     <map id="pairmap" latitude="{{latitude}}" longitude="{{longitude}}" scale="12" include-points="{{points}}" markers="{{markers}}" bindmarkertap="pin" bindcallouttap="pin"/>
     <view class="fine">蓝色是我，粉色是搭子。点店名可在地图上查看。</view>
-    <view wx:if="{{!visible.length}}" class="paper">{{filter===0?'共同地图还是空的。去「我的店」分享第一家吧。':filter===1?'先去「记一口」收藏一家店吧。':'搭子还没有分享店铺。'}}</view>
+    <view wx:if="{{!visible.length}}" class="paper">{{filter===0?'共同地图还是空的。去「我的店」分享第一家吧。':filter===1?'先去「记一口」收藏一家店吧。':filter===2?'搭子还没有分享店铺。':filter===3?'两人都点想吃的店会显示在这里。':'分享一条用餐记录吧。'}}</view>
     <view class="paper" wx:for="{{visible}}" wx:key="_id" id="shop{{index}}">
       <view class="fine">{{item.own?(item.shared?'我 · 已共享':'仅自己可见'):'搭子分享'}}　{{item.category}}</view>
       <view class="heading" data-index="{{index}}" bindtap="focus">{{item.name}}　⌖</view>
       <view>{{item.address}}</view>
       <view class="dist"><text>距我 {{item.a}}</text><text wx:if="{{item.shared}}">距搭子 {{item.b}}</text></view>
+      <block wx:if="{{item.shared}}">
+        <view class="fine">{{item.together?'两个人都想吃':item.peerWish?'搭子想吃这家':item.wish?'已加入我的心愿':''}}</view>
+        <view class="actions">
+          <button data-index="{{index}}" bindtap="wish">{{item.wish?'取消想吃':'♡ 想吃'}}</button>
+          <button class="soft" data-index="{{index}}" bindtap="meal">{{item.visit?'编辑我的记录':'一起吃过'}}</button>
+        </view>
+        <view wx:if="{{item.visit}}" class="fine">我 · {{item.visit.date}}　{{item.visit.review}}<text wx:if="{{item.visit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="me">　查看照片</text></view>
+        <view wx:if="{{item.peerVisit}}" class="fine">搭子 · {{item.peerVisit.date}}　{{item.peerVisit.review}}<text wx:if="{{item.peerVisit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="peer">　查看照片</text></view>
+      </block>
       <button wx:if="{{item.own}}" disabled="{{busy}}" class="{{item.shared?'soft':''}}" data-index="{{index}}" bindtap="share">{{item.shared?'撤回共享':'分享到共同地图'}}</button>
     </view>
+    <view wx:if="{{photo}}" class="preview" bindtap="closePhoto"><image mode="aspectFit" src="{{photo}}"/><view>点击关闭</view></view>
     <button class="soft" bindtap="leave">解除绑定</button>
   </block>
 </view>

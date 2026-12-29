@@ -33,10 +33,83 @@ async function update(user, op, args) {
     channel.postMessage("changed");
   } catch (e) {
     notice(e.message);
+    return false;
   }
   await refresh();
+  return true;
 }
 channel.onmessage = refresh;
+const meal = document.querySelector("#meal"),
+  photo = document.querySelector("#photo");
+const form = meal.querySelector("form");
+document.querySelector("#back").onclick = () => meal.close();
+photo.querySelector("button").onclick = () => photo.close();
+photo.onclose = () => photo.querySelector("img").removeAttribute("src");
+function mealLine(v, own) {
+  if (!v) return "";
+  return (
+    "<div>" +
+    (own ? "我" : "搭子") +
+    " · " +
+    escapeText(v.date) +
+    "　" +
+    escapeText(v.review) +
+    (v.hasPhoto ? btn(own ? "myPhoto" : "theirPhoto", "看照片") : "") +
+    "</div>"
+  );
+}
+async function showPhoto(user, session, id, own) {
+  try {
+    const result = await request(user, "photo", { session, id, own });
+    photo.querySelector("img").src = "data:image/jpeg;base64," + result.photo;
+    photo.showModal();
+  } catch (e) {
+    notice(e.message);
+  }
+}
+function editMeal(user, session, s) {
+  form.reset();
+  const today = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+  form.day.max = today;
+  form.day.value = s.visit?.date || today;
+  form.review.value = s.visit?.review || "";
+  const remove = document.querySelector("#remove");
+  remove.hidden = !s.visit;
+  remove.onclick = async () => {
+    if (
+      confirm("删除我的用餐记录？") &&
+      (await update(user, "visit", { id: s._id, session, remove: true }))
+    )
+      meal.close();
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const fields = {
+        session,
+        id: s._id,
+        date: form.day.value,
+        review: form.review.value,
+      };
+      if (form.clear.checked) fields.photo = "";
+      else if (form.picture.files.length) {
+        const img = await createImageBitmap(form.picture.files[0]);
+        const c = document.createElement("canvas"),
+          scale = Math.min(1, 240 / Math.max(img.width, img.height));
+        c.width = Math.max(1, img.width * scale);
+        c.height = Math.max(1, img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        img.close();
+        fields.photo = c.toDataURL("image/jpeg", 0.65).split(",")[1];
+      }
+      if (await update(user, "visit", fields)) meal.close();
+      else alert("保存失败，请检查日期、照片与绑定状态。");
+    } catch {
+      alert("请选择有效图片");
+    }
+  };
+  meal.showModal();
+}
 const district = fetch("/districts").then((r) => r.json());
 function panel(user) {
   const root = document.createElement("article");
@@ -49,7 +122,7 @@ function panel(user) {
     names[user] +
     '</h2></div><a target="_blank" href="/#' +
     user +
-    '">单独打开 ↗</a></div><div class="banner"></div><section><div class="tabs"></div><div class="map"></div><div class="row tools"></div><div class="list"></div></section>';
+    '">单独打开 ↗</a></div><div class="banner"></div><section><div class="dinner"></div><div class="tabs"></div><div class="map"></div><div class="row tools"></div><div class="list"></div></section>';
   const el = (s) => root.querySelector(s);
   const map = L.map(el(".map"), { scrollWheelZoom: false }).setView(
     [22.54, 114.018],
@@ -115,7 +188,17 @@ function panel(user) {
       (r.mine ? btn("stop", "停止分享") : "") +
       btn("leave", "解绑") +
       "</nav>";
-    el(".tabs").innerHTML = ["共同地图", "我的店", "搭子的店"]
+    const best = r.shops.find((s) => s._id === r.pick);
+    el(".dinner").innerHTML = best
+      ? "<b>今晚吃什么　·　" +
+        escapeText(best.name) +
+        "</b><br>距我 " +
+        dist(best.fromMe) +
+        "　距搭子 " +
+        dist(best.fromPeer) +
+        "<br><small>按两人中更远的距离从小到大推荐，同分时选距离差更小的店。</small>"
+      : "今晚吃什么？共享店铺并设置两个出发点后即可推荐。";
+    el(".tabs").innerHTML = ["共同地图", "我的店", "搭子的店", "都想吃", "吃过"]
       .map((t, i) => btn("tab" + i, t, tab === i ? "active" : ""))
       .join("");
     el(".tools").innerHTML = mode
@@ -126,8 +209,17 @@ function panel(user) {
       : "<small>蓝色 · 小勇者　粉色 · 小公主</small>" +
         btn("add", "＋ 记一家店");
     const list = r.shops.filter((s) =>
-      tab === 0 ? s.shared : tab === 1 ? s.own : !s.own,
+      tab === 0
+        ? s.shared
+        : tab === 1
+          ? s.own
+          : tab === 2
+            ? !s.own
+            : tab === 3
+              ? s.together
+              : s.visited,
     );
+    list.sort((a, b) => a._id.localeCompare(b._id));
     const boundsKey = JSON.stringify(
       list.map((s) => [s.latitude, s.longitude]),
     );
@@ -182,13 +274,30 @@ function panel(user) {
             (s.shared ? "　距搭子 " + dist(s.fromPeer) : "") +
             "<nav>" +
             btn("focus", "看位置") +
+            (s.shared
+              ? btn("wish", s.wish ? "取消想吃" : "♡ 想吃") +
+                btn("visit", s.visit ? "编辑记录" : "一起吃过")
+              : "") +
             (s.own
               ? btn("share", s.shared ? "撤回共享" : "分享给搭子", "primary")
               : "") +
-            "</nav></div>"
+            "</nav>" +
+            (s.together
+              ? "<b>两个人都想吃</b>"
+              : s.peerWish
+                ? "搭子想吃这家"
+                : "") +
+            mealLine(s.visit, true) +
+            mealLine(s.peerVisit, false) +
+            "</div>"
           );
         })
-        .join("") || "<p>还没有店铺，去「我的店」挑一家分享吧。</p>";
+        .join("") ||
+      (tab === 3
+        ? "<p>两人都点过想吃的店会显示在这里。</p>"
+        : tab === 4
+          ? "<p>还没有用餐记录。</p>"
+          : "<p>还没有店铺，去「我的店」挑一家分享吧。</p>");
   }
   map.on("click", ({ latlng }) => {
     if (!mode) return;
@@ -216,10 +325,23 @@ function panel(user) {
       mode = op === "cancelPick" ? "" : op;
       render();
     } else if (op === "focus") map.setView([s.latitude, s.longitude], 14);
-    else if (op === "share") act(op, { id: s._id, enabled: !s.shared });
-    else if (op === "stop") act("point", { point: null });
+    else if (op === "wish") act(op, { id: s._id, enabled: !s.wish });
+    else if (op === "visit") editMeal(user, state.session, s);
+    else if (op === "myPhoto" || op === "theirPhoto")
+      showPhoto(user, state.session, s._id, op === "myPhoto");
+    else if (op === "share") {
+      if (
+        !s.shared ||
+        confirm("将清除此店双方心愿、记录和共享缩略图，确认撤回？")
+      )
+        act(op, { id: s._id, enabled: !s.shared });
+    } else if (op === "stop") act("point", { point: null });
     else if (op === "accept") act(op, { code: state.incoming });
-    else if (op !== "leave" || confirm("确定解除模拟绑定？")) act(op);
+    else if (
+      op !== "leave" ||
+      confirm("解绑会清除双方心愿、记录和共享缩略图，确认解绑？")
+    )
+      act(op);
   };
   return {
     async load() {

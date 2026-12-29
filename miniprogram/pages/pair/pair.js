@@ -9,6 +9,8 @@ const clock = (ms) => {
 };
 const empty = {
   shops: [],
+  pick: null,
+  photo: "",
   visible: [],
   markers: [],
   points: [],
@@ -27,7 +29,7 @@ Page({
     invite: "",
     pending: false,
     filter: 0,
-    tabs: ["共同地图", "我的店", "搭子的店"],
+    tabs: ["共同地图", "我的店", "搭子的店", "都想吃", "吃过"],
     latitude: 22.5431,
     longitude: 114.0579,
   },
@@ -91,6 +93,8 @@ Page({
       }
       this.setData({
         bound: true,
+        pick: r.shops.find((s) => s._id === r.pick) || null,
+        photo: "",
         session: r.session,
         invite: "",
         code: "",
@@ -126,7 +130,15 @@ Page({
   render() {
     const f = this.data.filter;
     const visible = this.data.shops.filter((s) =>
-      f === 0 ? s.shared : f === 1 ? s.own : !s.own,
+      f === 0
+        ? s.shared
+        : f === 1
+          ? s.own
+          : f === 2
+            ? !s.own
+            : f === 3
+              ? s.together
+              : s.visited,
     );
     const markers = visible.map((s, i) => ({
       id: i + 1,
@@ -220,7 +232,7 @@ Page({
     const session = this.data.session;
     wx.showModal({
       title: "解除绑定？",
-      content: "双方停止共享，个人店铺保留。再次绑定需重新选择店铺。",
+      content: "将清除双方的心愿、用餐记录及共享缩略图。个人店铺保留。",
       success: (r) => {
         if (r.confirm) this.act("leave", { session });
       },
@@ -233,7 +245,14 @@ Page({
       enabled: !s.shared,
       session: this.data.session,
     };
-    if (s.shared) return this.act("share", payload);
+    if (s.shared)
+      return wx.showModal({
+        title: "撤回共享？",
+        content: "会清除此店的双方心愿、用餐记录和共享缩略图。",
+        success: (r) => {
+          if (r.confirm) this.act("share", payload);
+        },
+      });
     wx.showModal({
       title: "分享「" + s.name + "」？",
       content:
@@ -242,6 +261,38 @@ Page({
         if (r.confirm) this.act("share", payload);
       },
     });
+  },
+  wish(e) {
+    const s = this.data.visible[e.currentTarget.dataset.index];
+    this.act("wish", { id: s._id, enabled: !s.wish });
+  },
+  meal(e) {
+    const {
+      _id: id,
+      name,
+      visit,
+    } = this.data.visible[e.currentTarget.dataset.index];
+    const session = this.data.session;
+    wx.navigateTo({
+      url: "/pages/meal/meal",
+      success: (r) => r.eventChannel.emit("meal", { id, name, session, visit }),
+    });
+  },
+  async showPhoto(e) {
+    const { index, owner } = e.currentTarget.dataset;
+    const id = this.data.visible[index]._id;
+    const session = this.data.session;
+    const version = this.version;
+    try {
+      const r = await call("photo", { session, id, own: owner === "me" });
+      if (this.active && version === this.version)
+        this.setData({ photo: "data:image/jpeg;base64," + r.photo });
+    } catch (e) {
+      api.error(e);
+    }
+  },
+  closePhoto() {
+    this.setData({ photo: "" });
   },
   stop() {
     this.act("point", { point: null });

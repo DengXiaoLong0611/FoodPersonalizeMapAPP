@@ -5,7 +5,8 @@
     "pages/profile/profile",
     "pages/detail/detail",
     "pages/pair/pair",
-    "pages/origin/origin"
+    "pages/origin/origin",
+    "pages/meal/meal"
   ],
   "window": {
     "navigationBarTitleText": "饭饭小地图",
