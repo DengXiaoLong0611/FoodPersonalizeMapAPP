@@ -233,10 +233,10 @@ test("双向心愿、各自评价、按需加载照片、撤回重分享和删�
   await assert.rejects(run("a", "visit", { ...visit, date: "2025-02-30" }));
   await assert.rejects(run("a", "visit", { ...visit, photo: "html" }));
   await run("a", "visit", { ...visit, photo: thumbnail });
-  await run("b", "visit", { ...visit, review: "搭子的记录" });
+  await run("b", "visit", { ...visit, review: "伙伴的记录" });
   const view = (await run("a", "view")).shops[0];
   assert.ok(view.together && view.visited && view.visit.hasPhoto);
-  assert.equal(view.peerVisit.review, "搭子的记录");
+  assert.equal(view.peerVisit.review, "伙伴的记录");
   assert.equal(view.visit.review, visit.review);
   assert.equal(view.visit.photo, undefined);
   assert.equal(

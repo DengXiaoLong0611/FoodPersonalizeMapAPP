@@ -32,7 +32,7 @@ Page({
     invite: "",
     pending: false,
     filter: 0,
-    tabs: ["共同地图", "我的店", "搭子的店", "都想吃", "吃过"],
+    tabs: ["共同地图", "我的店", "伙伴的店", "都想吃", "吃过"],
     latitude: 22.5431,
     longitude: 114.0579,
   },
@@ -153,7 +153,7 @@ Page({
       height: 38,
       iconPath: "/assets/pin.png",
       callout: {
-        content: (s.own ? "我 · " : "搭子 · ") + s.name,
+        content: (s.own ? "我 · " : "伙伴 · ") + s.name,
         display: "ALWAYS",
         padding: 6,
         borderRadius: 10,
@@ -215,7 +215,7 @@ Page({
   onShareAppMessage(event) {
     return event.from === "button" && this.data.invite
       ? {
-          title: "一起探索好吃的，成为我的饭搭子",
+          title: "一起探索好吃的，成为我的伙伴",
           path: "/pages/pair/pair?code=" + this.data.invite,
         }
       : { title: "饭饭小地图", path: "/pages/map/map" };
@@ -264,7 +264,7 @@ Page({
     wx.showModal({
       title: "分享「" + s.name + "」？",
       content:
-        "搭子可以看到店名、分类、地址和地图点位，后续修改会同步。照片和备注仍私密。",
+        "伙伴可以看到店名、分类、地址和地图点位，后续修改会同步。照片和备注仍私密。",
       success: (r) => {
         if (r.confirm) this.act("share", payload);
       },
@@ -312,7 +312,7 @@ Page({
       wx.showModal({
         title: "用这个出发点计算距离？",
         content:
-          "云端使用一次选定的位置计算双人和共享店铺距离。搭子看到距离和时间，可能据此推测位置。1 小时有效，可随时停止。",
+          "云端使用一次选定的位置计算双人和共享店铺距离。伙伴看到距离和时间，可能据此推测位置。1 小时有效，可随时停止。",
         success: (r) => {
           if (r.confirm)
             this.act("point", { session, point: { latitude, longitude } });

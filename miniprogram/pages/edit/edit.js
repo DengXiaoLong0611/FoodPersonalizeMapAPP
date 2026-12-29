@@ -118,6 +118,22 @@ Page({
     }
     return false;
   },
+  manualShop() {
+    if (this.locked()) return;
+    wx.navigateTo({
+      url: "/pages/origin/origin?shop=1",
+      events: {
+        selected: ({ latitude, longitude }) => {
+          if (!this.locked())
+            this.setData({
+              "form.latitude": latitude,
+              "form.longitude": longitude,
+              "form.address": "地图手动选点",
+            });
+        },
+      },
+    });
+  },
   chooseLocation() {
     if (this.locked()) return;
     wx.chooseLocation({
@@ -133,7 +149,7 @@ Page({
       },
       fail: (error) => {
         if (!error.errMsg.includes("cancel"))
-          api.error(new Error("无法选点，请检查位置权限并重试"));
+          api.error(new Error("请使用下方手动选点"));
       },
     });
   },

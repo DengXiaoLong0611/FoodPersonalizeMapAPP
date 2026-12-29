@@ -10,7 +10,7 @@
     </view>
     <view class="hero-emoji">🍙</view>
   </view>
-  <navigator url="/pages/pair/pair" class="pair-link">我的饭搭子 · 双人地图　›</navigator>
+  <navigator url="/pages/pair/pair" class="pair-link">我的伙伴 · 双人地图　›</navigator>
   <input
     class="input"
     placeholder="找店名、口味，或者那道念念不忘的菜"
@@ -35,15 +35,15 @@
       longitude="{{longitude}}"
       scale="13"
       markers="{{markers}}"
-      show-location
       bindmarkertap="marker"
       bindcallouttap="marker"
     />
   </view>
   <view class="row between">
     <view class="muted">
-      📍 {{location?'跟随你的位置 · 直线距离':'深圳出发 · 等待定位'}}
+      📍 {{location?'出发点 · 直线距离':'深圳出发 · 等待定位'}}
     </view>
+    <button class="small secondary" bindtap="manualOrigin">手动选点</button>
     <button class="small mint" bindtap="locate">定位到我</button>
   </view>
   <view wx:if="{{locationError}}" class="error" bindtap="permission">

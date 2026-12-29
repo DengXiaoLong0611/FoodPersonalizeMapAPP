@@ -1,5 +1,5 @@
 <view class="page">
-  <view>拖动地图或点选地点，让十字对准出发点。</view>
+  <view>拖动地图或点选地点，让十字对准{{shop?"店铺":"出发点"}}。</view>
   <view class="picker">
     <map id="origin" latitude="{{latitude}}" longitude="{{longitude}}" scale="13" bindtap="pick">
       <cover-view class="target">＋</cover-view>

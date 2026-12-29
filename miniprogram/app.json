@@ -43,9 +43,7 @@
   },
   "requiredPrivateInfos": [
     "getLocation",
-    "chooseLocation",
-    "startLocationUpdate",
-    "onLocationChange"
+    "chooseLocation"
   ],
   "plugins": {
     "WechatSI": {

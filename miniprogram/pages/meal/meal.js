@@ -86,7 +86,7 @@ Page({
   remove() {
     wx.showModal({
       title: "删除我的用餐记录？",
-      content: "搭子的记录不受影响。",
+      content: "伙伴的记录不受影响。",
       success: (r) => {
         if (r.confirm) this.submit(true);
       },

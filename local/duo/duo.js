@@ -49,7 +49,7 @@ function mealLine(v, own) {
   if (!v) return "";
   return (
     "<div>" +
-    (own ? "我" : "搭子") +
+    (own ? "我" : "伙伴") +
     " · " +
     escapeText(v.date) +
     "　" +
@@ -111,18 +111,36 @@ function editMeal(user, session, s) {
   meal.showModal();
 }
 const district = fetch("/districts").then((r) => r.json());
-function panel(user) {
+export function panel(user, lan = null) {
   const root = document.createElement("article");
   root.className = user;
   document.querySelector("main").append(root);
   root.innerHTML =
-    '<div class="row"><div class="identity"><div class="avatar" style="background-image:url(/assets/' +
-    user +
-    '-moods.jpg)"></div><h2>' +
-    names[user] +
-    '</h2></div><a target="_blank" href="/#' +
-    user +
-    '">单独打开 ↗</a></div><div class="banner"></div><section><div class="dinner"></div><div class="tabs"></div><div class="map"></div><div class="row tools"></div><div class="list"></div></section>';
+    '<div class="people"></div><div class="banner"></div><section><div class="tabs"></div><div class="spread"><div class="atlas"><div class="map"></div><div class="row tools"></div></div><div class="results"><div class="dinner"></div><div class="list"></div></div></div></section>';
+  function people(r) {
+    const middle =
+      '<div class="apart"><strong>' +
+      (r.bound ? dist(r.apart) : "♡") +
+      "</strong><small>" +
+      (r.bound ? "两人直线距离" : "等待绑定") +
+      "</small></div>";
+    if (lan) return lan.faces(r, middle);
+    const avatar = (id) =>
+      '<button class="person ' +
+      id +
+      '" data-op="' +
+      id +
+      '" aria-pressed="' +
+      (user === id) +
+      '"><div class="avatar" style="background-image:url(/assets/' +
+      id +
+      '-moods.jpg)"></div><span>' +
+      names[id] +
+      "<small>" +
+      (id === user ? "当前身份" : "切换身份") +
+      "</small></span></button>";
+    return avatar("hero") + middle + avatar("princess");
+  }
   const el = (s) => root.querySelector(s);
   const map = L.map(el(".map"), { scrollWheelZoom: false }).setView(
     [22.54, 114.018],
@@ -156,34 +174,49 @@ function panel(user) {
     state = {},
     mode = "",
     generation = 0;
+  const resize = new ResizeObserver(() => {
+    if (state.bound && !mode && !el("section").hidden) {
+      lastBounds = "";
+      render();
+    }
+  });
+  resize.observe(el(".map"));
   const act = (op, args) =>
     update(user, op, { session: state.session, ...args });
   function render() {
     const r = state;
+    el(".people").innerHTML = people(r);
+    if (lan) {
+      lan.sync(r);
+    }
     el("section").hidden = !r.bound;
     if (!r.bound) {
       layer.clearLayers();
       el(".list").innerHTML = "";
       el(".banner").innerHTML = r.incoming
-        ? "<strong>收到搭子的邀请</strong><nav>" +
+        ? "<strong>收到伙伴的邀请</strong><nav>" +
           btn("accept", "接受邀请") +
           "</nav>"
         : r.pending
-          ? "已发出邀请，等待对方接受。<nav>" +
+          ? "已发出邀请。点另一位的头像，切换身份接受邀请。<nav>" +
             btn("cancel", "撤销邀请") +
             "</nav>"
-          : "选一位饭搭子，分享想去的餐厅。<nav>" +
+          : "选一位伙伴，分享想去的餐厅。<nav>" +
             btn("invite", "邀请对方") +
             "</nav>";
+      if (lan) el(".banner").hidden = true;
       tab = 0;
       mode = "";
       return;
     }
-    map.invalidateSize();
+    el(".banner").hidden = false;
+    map.invalidateSize({ pan: false });
     el(".banner").innerHTML =
-      '<div class="row"><strong>相距 ' +
-      dist(r.apart) +
-      "</strong><small>直线距离 · 出发点有效 1 小时</small></div><nav>" +
+      "<small>出发点有效 1 小时 · " +
+      (r.mine ? "我已设置" : "我未设置") +
+      " / " +
+      (r.peer ? "伙伴已设置" : "伙伴未设置") +
+      "</small><nav>" +
       btn("pick", r.mine ? "更换出发点" : "设置出发点") +
       (r.mine ? btn("stop", "停止分享") : "") +
       btn("leave", "解绑") +
@@ -194,19 +227,22 @@ function panel(user) {
         escapeText(best.name) +
         "</b><br>距我 " +
         dist(best.fromMe) +
-        "　距搭子 " +
+        "　距伙伴 " +
         dist(best.fromPeer) +
         "<br><small>按两人中更远的距离从小到大推荐，同分时选距离差更小的店。</small>"
       : "今晚吃什么？共享店铺并设置两个出发点后即可推荐。";
-    el(".tabs").innerHTML = ["共同地图", "我的店", "搭子的店", "都想吃", "吃过"]
+    el(".tabs").innerHTML = ["共同地图", "我的店", "伙伴的店", "都想吃", "吃过"]
       .map((t, i) => btn("tab" + i, t, tab === i ? "active" : ""))
       .join("");
+    el(".map").classList.toggle("picking", !!mode);
     el(".tools").innerHTML = mode
       ? "<b>点击地图选择" +
         (mode === "add" ? "店址" : "出发点") +
         "</b>" +
         btn("cancelPick", "取消")
-      : "<small>蓝色 · 小勇者　粉色 · 小公主</small>" +
+      : (lan
+          ? "<small>蓝色 · 我　粉色 · 伙伴</small>"
+          : "<small>蓝色 · 小勇者　粉色 · 小公主</small>") +
         btn("add", "＋ 记一家店");
     const list = r.shops.filter((s) =>
       tab === 0
@@ -226,7 +262,7 @@ function panel(user) {
     if (boundsKey !== lastBounds && list.length) {
       map.fitBounds(
         list.map((s) => [s.latitude, s.longitude]),
-        { padding: [48, 48], maxZoom: 14, animate: false },
+        { padding: [58, 58], maxZoom: 14, animate: false },
       );
     }
     lastBounds = boundsKey;
@@ -268,10 +304,10 @@ function panel(user) {
             "</b><small>" +
             escapeText(s.address) +
             " · " +
-            (s.own ? (s.shared ? "我已分享" : "仅自己") : "搭子分享") +
+            (s.own ? (s.shared ? "我已分享" : "仅自己") : "伙伴分享") +
             "</small></div>距我 " +
             dist(s.fromMe) +
-            (s.shared ? "　距搭子 " + dist(s.fromPeer) : "") +
+            (s.shared ? "　距伙伴 " + dist(s.fromPeer) : "") +
             "<nav>" +
             btn("focus", "看位置") +
             (s.shared
@@ -279,13 +315,13 @@ function panel(user) {
                 btn("visit", s.visit ? "编辑记录" : "一起吃过")
               : "") +
             (s.own
-              ? btn("share", s.shared ? "撤回共享" : "分享给搭子", "primary")
+              ? btn("share", s.shared ? "撤回共享" : "分享给伙伴", "primary")
               : "") +
             "</nav>" +
             (s.together
               ? "<b>两个人都想吃</b>"
               : s.peerWish
-                ? "搭子想吃这家"
+                ? "伙伴想吃这家"
                 : "") +
             mealLine(s.visit, true) +
             mealLine(s.peerVisit, false) +
@@ -303,7 +339,7 @@ function panel(user) {
     if (!mode) return;
     const point = { latitude: latlng.lat, longitude: latlng.lng };
     if (mode === "add") {
-      const name = prompt("给这家示例店起个名字");
+      const name = prompt(lan ? "店铺名称" : "给这家示例店起个名字");
       if (!name) return;
       tab = 1;
       act("add", { name, ...point });
@@ -312,8 +348,24 @@ function panel(user) {
     render();
   });
   root.onclick = (e) => {
-    const op = e.target.dataset.op;
+    const op = e.target.closest("button")?.dataset.op;
     if (!op) return;
+    if (!lan && Object.hasOwn(names, op)) {
+      if (user === op) return;
+      user = op;
+      root.className = user;
+      mode = "";
+      tab = 0;
+      lastBounds = "";
+      state = {};
+      el("section").hidden = true;
+      el(".banner").textContent = "正在切换…";
+      meal.close();
+      photo.close();
+      history.replaceState(null, "", "#" + user);
+      refresh();
+      return;
+    }
     const s = state.shops?.find(
       (x) => x._id === e.target.closest(".shop")?.dataset.id,
     );
@@ -339,7 +391,7 @@ function panel(user) {
     else if (op === "accept") act(op, { code: state.incoming });
     else if (
       op !== "leave" ||
-      confirm("解绑会清除双方心愿、记录和共享缩略图，确认解绑？")
+      confirm("解绑会清除双方心愿、用餐记录和共享缩略图，确认解绑？")
     )
       act(op);
   };
@@ -349,9 +401,17 @@ function panel(user) {
       try {
         const next = await request(user, "view");
         if (n !== generation) return;
+        if (lan && state.session !== next.session) {
+          tab = 0;
+          mode = "";
+          photo.close();
+          meal.close();
+        }
         state = next;
         render();
       } catch (e) {
+        if (n !== generation) return;
+        if (lan) lan.offline();
         notice(e.message);
         el("section").hidden = true;
         el(".banner").textContent = "服务未连接";
@@ -359,12 +419,24 @@ function panel(user) {
     },
   };
 }
-for (const user of Object.keys(names))
-  if (!Object.hasOwn(names, role) || role === user) panels.push(panel(user));
-for (const id of ["sample", "start"])
-  document.getElementById(id).onclick = () => {
-    if (confirm("清空本次模拟记录并重新开始？"))
-      update("hero", "reset", { ready: id === "sample" });
-  };
-await refresh();
-setInterval(refresh, 30000);
+export async function startLan(adapter) {
+  panels.push(panel("hero", adapter));
+  await refresh();
+  setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 5000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
+}
+export { request, refresh };
+if (document.getElementById("sample")) {
+  panels.push(panel(Object.hasOwn(names, role) ? role : "hero"));
+  for (const id of ["sample", "start"])
+    document.getElementById(id).onclick = () => {
+      if (confirm("清空本次模拟记录并重新开始？"))
+        update("hero", "reset", { ready: id === "sample" });
+    };
+  await refresh();
+  setInterval(refresh, 30000);
+}

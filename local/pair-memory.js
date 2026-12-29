@@ -13,11 +13,14 @@ module.exports = function fixture() {
         };
       },
       where(filter) {
-        const list = [...rows.values()].filter(
-          (r) =>
-            r._openid === filter._openid &&
-            (!filter._id || filter._id.includes(r._id)),
-        );
+        const list = [...rows.entries()]
+          .filter(([key]) => key.startsWith(name + "/"))
+          .map(([, value]) => value)
+          .filter(
+            (r) =>
+              r._openid === filter._openid &&
+              (!filter._id || filter._id.includes(r._id)),
+          );
         return {
           field() {
             return this;

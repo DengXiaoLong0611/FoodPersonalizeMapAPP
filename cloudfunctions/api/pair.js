@@ -22,7 +22,7 @@ module.exports = async function pair(db, read, uid, event) {
     const mine = (await read(member)) || {};
     const now = Date.now();
     if (op === "invite" || op === "cancel") {
-      requireValid(!mine.peer, "你已有饭搭子");
+      requireValid(!mine.peer, "你已有伙伴");
       if (mine.pending) await doc(mine.pending).remove();
       if (op === "cancel") {
         await member.set({ data: { pending: null } });
@@ -35,7 +35,7 @@ module.exports = async function pair(db, read, uid, event) {
       return { code, until: now + hour };
     }
     if (op === "accept" || op === "preview") {
-      requireValid(!mine.peer, "你已有饭搭子");
+      requireValid(!mine.peer, "你已有伙伴");
       requireValid(
         typeof event.code === "string" && /^[a-f0-9]{32}$/.test(event.code),
         "邀请码格式不正确",
@@ -166,7 +166,7 @@ module.exports = async function pair(db, read, uid, event) {
         at: now,
         until: now + hour,
       };
-    } else requireValid(op === "view", "未知饭搭子操作");
+    } else requireValid(op === "view", "未知伙伴操作");
     for (const [row, ref] of [
       [mine, member],
       [peer, other],

@@ -1,7 +1,7 @@
 <template name="identity"><view class="identity"><image wx:if="{{person.avatar}}" src="{{person.avatar}}" class="face"/><view wx:else class="face"><image src="{{person.character==='zelda'?'/assets/princess-moods.jpg':'/assets/hero-moods.jpg'}}"/></view><view>{{person.nickname}}</view><view class="fine">{{person.character==='zelda'?'小公主':'小勇者'}}</view></view></template>
 <view class="page">
   <view class="cover">
-    <view><view class="eyebrow">饭饭小地图　/　双人手帐</view><view class="title">我的饭搭子</view></view>
+    <view><view class="eyebrow">饭饭小地图　/　双人手帐</view><view class="title">我的伙伴</view></view>
     <view wx:if="{{!bound}}" class="portraits"><view class="face hero-face"><image src="/assets/hero-moods.jpg"/></view><view class="face princess-face"><image src="/assets/princess-moods.jpg"/></view></view>
   </view>
   <view wx:if="{{loading}}" class="paper">正在更新…</view>
@@ -9,10 +9,10 @@
   <block wx:elif="{{!bound}}">
     <view class="paper rose">
       <view class="heading">两个人，下一顿去哪儿？</view>
-      <view>有效邀请码的持有人可查看你的昵称、头像和角色。每人只绑定一位饭搭子。绑定后，你们可以挑选想分享的店，看看彼此离它有多远。</view>
+      <view>有效邀请码的持有人可查看你的昵称、头像和角色。每人只绑定一位伙伴。绑定后，你们可以挑选想分享的店，看看彼此离它有多远。</view>
       <block wx:if="{{invite}}">
-        <view class="fine">一次有效，{{until}} 到期。持码者可直接绑定，请只私发给搭子。</view>
-        <button open-type="share">微信发给搭子</button>
+        <view class="fine">一次有效，{{until}} 到期。持码者可直接绑定，请只私发给伙伴。</view>
+        <button open-type="share">微信发给伙伴</button>
         <button class="soft" bindtap="copy">复制邀请码</button>
       </block>
       <button disabled="{{busy}}" bindtap="invite">{{pending?'重新邀请，旧码失效':'生成一小时邀请'}}</button>
@@ -27,43 +27,42 @@
     </view>
   </block>
   <block wx:else>
-    <view class="cover"><template is="identity" data="{{person:self}}"/><text>♡</text><template is="identity" data="{{person:partner}}"/></view>
+    <view class="cover"><template is="identity" data="{{person:self}}"/><view class="middle"><view>{{apart}}</view><text class="fine">两人直线距离</text></view><template is="identity" data="{{person:partner}}"/></view>
     <view class="paper green">
-      <view class="eyebrow">两处出发点相距 · 直线</view>
-      <view class="apart">{{apart}}</view>
-      <view>我　　{{mine}}</view><view>搭子　{{peer}}</view>
+
+      <view class="fine">我 · {{mine}}　伙伴 · {{peer}}</view>
       <view class="actions"><button data-method="gps" bindtap="select">用当前位置</button><button class="soft" bindtap="select">手动选点</button></view>
       <button wx:if="{{hasPoint}}" class="soft" bindtap="stop">停止分享我的出发点</button>
-      <view class="fine">仅使用单次位置，1 小时有效。下拉刷新查看最新距离。</view>
-    </view>
-    <view class="paper dinner">
-      <view class="eyebrow">今晚吃什么</view>
-      <block wx:if="{{pick}}">
-        <view class="heading">{{pick.name}}</view>
-        <view>距我 {{pick.fromMe}} 米 · 距搭子 {{pick.fromPeer}} 米</view>
-        <view class="fine">优先让更远的一方少走，再比较双方距离差。</view>
-      </block>
-      <view wx:else>分享一家店，两人都设置出发点后即可推荐。</view>
+
     </view>
     <view class="actions filters">
       <button wx:for="{{tabs}}" wx:key="*this" class="{{filter===index?'':'soft'}}" data-index="{{index}}" bindtap="tab">{{item}}</button>
     </view>
     <map id="pairmap" latitude="{{latitude}}" longitude="{{longitude}}" scale="12" include-points="{{points}}" markers="{{markers}}" bindmarkertap="pin" bindcallouttap="pin"/>
-    <view class="fine">蓝色是我，粉色是搭子。点店名可在地图上查看。</view>
-    <view wx:if="{{!visible.length}}" class="paper">{{filter===0?'共同地图还是空的。去「我的店」分享第一家吧。':filter===1?'先去「记一口」收藏一家店吧。':filter===2?'搭子还没有分享店铺。':filter===3?'两人都点想吃的店会显示在这里。':'分享一条用餐记录吧。'}}</view>
+    <view class="fine">蓝色是我，粉色是伙伴。点店名可在地图上查看。</view>
+    <view class="paper dinner">
+      <view class="eyebrow">今晚吃什么</view>
+      <block wx:if="{{pick}}">
+        <view class="heading">{{pick.name}}</view>
+        <view>距我 {{pick.fromMe}} 米 · 距伙伴 {{pick.fromPeer}} 米</view>
+        <view class="fine">优先让更远的一方少走，再比较双方距离差。</view>
+      </block>
+      <view wx:else>分享一家店，两人都设置出发点后即可推荐。</view>
+    </view>
+    <view wx:if="{{!visible.length}}" class="paper">{{filter===0?'共同地图还是空的。去「我的店」分享第一家吧。':filter===1?'先去「记一口」收藏一家店吧。':filter===2?'伙伴还没有分享店铺。':filter===3?'两人都点想吃的店会显示在这里。':'分享一条用餐记录吧。'}}</view>
     <view class="paper" wx:for="{{visible}}" wx:key="_id" id="shop{{index}}">
-      <view class="fine">{{item.own?(item.shared?'我 · 已共享':'仅自己可见'):'搭子分享'}}　{{item.category}}</view>
+      <view class="fine">{{item.own?(item.shared?'我 · 已共享':'仅自己可见'):'伙伴分享'}}　{{item.category}}</view>
       <view class="heading" data-index="{{index}}" bindtap="focus">{{item.name}}　⌖</view>
       <view>{{item.address}}</view>
-      <view class="dist"><text>距我 {{item.a}}</text><text wx:if="{{item.shared}}">距搭子 {{item.b}}</text></view>
+      <view class="dist"><text>距我 {{item.a}}</text><text wx:if="{{item.shared}}">距伙伴 {{item.b}}</text></view>
       <block wx:if="{{item.shared}}">
-        <view class="fine">{{item.together?'两个人都想吃':item.peerWish?'搭子想吃这家':item.wish?'已加入我的心愿':''}}</view>
+        <view class="fine">{{item.together?'两个人都想吃':item.peerWish?'伙伴想吃这家':item.wish?'已加入我的心愿':''}}</view>
         <view class="actions">
           <button data-index="{{index}}" bindtap="wish">{{item.wish?'取消想吃':'♡ 想吃'}}</button>
           <button class="soft" data-index="{{index}}" bindtap="meal">{{item.visit?'编辑我的记录':'一起吃过'}}</button>
         </view>
         <view wx:if="{{item.visit}}" class="fine">我 · {{item.visit.date}}　{{item.visit.review}}<text wx:if="{{item.visit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="me">　查看照片</text></view>
-        <view wx:if="{{item.peerVisit}}" class="fine">搭子 · {{item.peerVisit.date}}　{{item.peerVisit.review}}<text wx:if="{{item.peerVisit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="peer">　查看照片</text></view>
+        <view wx:if="{{item.peerVisit}}" class="fine">伙伴 · {{item.peerVisit.date}}　{{item.peerVisit.review}}<text wx:if="{{item.peerVisit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="peer">　查看照片</text></view>
       </block>
       <button wx:if="{{item.own}}" disabled="{{busy}}" class="{{item.shared?'soft':''}}" data-index="{{index}}" bindtap="share">{{item.shared?'撤回共享':'分享到共同地图'}}</button>
     </view>

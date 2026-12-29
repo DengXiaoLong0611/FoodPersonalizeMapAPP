@@ -57,7 +57,7 @@
         </view>
       </view>
       <view class="toolbar">
-        <button class="small secondary" bindtap="locate">重新定位</button>
+        <button class="small secondary" bindtap="locate">定位并查路线</button>
         <button class="small" bindtap="navigate">打开位置导航 ↗</button>
       </view>
     </view>

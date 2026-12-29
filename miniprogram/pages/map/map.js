@@ -20,15 +20,12 @@ Page({
     this.active = true;
     this.routeCache = {};
     this.load();
-    this.locate();
   },
   onHide() {
     this.active = false;
-    this.stopLocation();
   },
   onUnload() {
     this.active = false;
-    this.stopLocation();
   },
   async onPullDownRefresh() {
     await this.load();
@@ -147,6 +144,22 @@ Page({
     this.setData({ category: e.currentTarget.dataset.value });
     this.filter();
   },
+  manualOrigin() {
+    wx.navigateTo({
+      url: "/pages/origin/origin",
+      events: { selected: (point) => this.useOrigin(point) },
+    });
+  },
+  useOrigin(position) {
+    this.routeCache = {};
+    this.setData({
+      location: position,
+      latitude: position.latitude,
+      longitude: position.longitude,
+      locationError: "",
+    });
+    this.filter();
+  },
   locate() {
     if (this.locating) return;
     this.locating = true;
@@ -154,41 +167,16 @@ Page({
       type: "gcj02",
       success: (position) => {
         if (!this.active) return;
-        this.setData({
-          location: position,
-          latitude: position.latitude,
-          longitude: position.longitude,
-          locationError: "",
-        });
-        this.filter();
-        this.stopLocation();
-        this.listener = (p) => {
-          if (d.distance(this.data.location, p) > 80) this.routeCache = {};
-          this.setData({ location: p });
-          this.filter();
-        };
-        wx.onLocationChange(this.listener);
-        wx.startLocationUpdate({
-          type: "gcj02",
-          fail: () =>
-            this.setData({ locationError: "持续定位暂不可用，可点击重新定位" }),
-        });
+        this.useOrigin(position);
       },
       fail: () =>
         this.setData({
-          locationError: "定位未开启，允许位置权限后可查看实时距离",
+          locationError: "定位未开启，允许位置权限后可查看直线距离",
         }),
       complete: () => {
         this.locating = false;
       },
     });
-  },
-  stopLocation() {
-    if (this.listener) {
-      wx.offLocationChange(this.listener);
-      this.listener = null;
-    }
-    wx.stopLocationUpdate({});
   },
   permission() {
     wx.openSetting({});

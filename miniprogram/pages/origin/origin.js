@@ -1,5 +1,11 @@
 Page({
   data: { latitude: 22.5431, longitude: 114.0579 },
+  onLoad(options) {
+    if (options.shop) {
+      this.setData({ shop: true });
+      wx.setNavigationBarTitle({ title: "手动标记店址" });
+    }
+  },
   pick(e) {
     const { latitude, longitude } = e.detail;
     this.setData({ latitude, longitude });

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>饭饭小地图 · 局域网约饭</title>
+  <link rel="stylesheet" href="/leaflet/leaflet.css" /><link
+    rel="stylesheet"
+    href="/duo.css"
+  />
+  <header>
+    <div>
+      <small>深圳　/　局域网约饭</small>
+      <h1>饭饭小地图</h1>
+    </div>
+    <button id="settings" hidden>编辑资料</button>
+  </header>
+  <p>
+    同一 Wi-Fi · 测试资料保存在主机。仅在可信网络使用，HTTP
+    未加密。请用公共地标测试。
+  </p>
+  <aside id="connect">
+    <div id="invite-card"></div>
+    <form id="join" hidden>
+      <h2>收到邀请了？</h2>
+      <label
+        >邀请码或邀请链接<input
+          name="code"
+          autocomplete="off"
+          required
+          placeholder="粘贴主机发来的邀请码"
+      /></label>
+      <button class="primary">查看邀请人</button>
+    </form>
+    <form id="card" hidden>
+      <h2>我的伙伴名片</h2>
+      <label
+        >昵称<input
+          name="nickname"
+          required
+          maxlength="30"
+          placeholder="怎么称呼你？"
+      /></label>
+      <fieldset>
+        <legend>选择角色</legend>
+        <label
+          ><input
+            type="radio"
+            name="character"
+            value="link"
+            checked
+          />小勇者</label
+        >
+        <label
+          ><input type="radio" name="character" value="zelda" />小公主</label
+        >
+      </fieldset>
+      <label
+        >选择头像（可选）<input type="file" accept="image/*" name="portrait"
+      /></label>
+      <label><input type="checkbox" name="clear" />改用角色头像</label>
+      <p>
+        昵称、头像和角色将向伙伴及有效邀请码持有人展示。位置和每家店需另外分享。
+      </p>
+      <button class="primary" id="save">保存名片</button>
+      <button type="button" id="backCard">返回</button>
+    </form>
+    <div id="ticket"></div>
+  </aside>
+  <main></main>
+  <dialog id="meal">
+    <form>
+      <h2>一起吃过</h2>
+      <label>日期<input type="date" name="day" required /></label>
+      <label>我的评价<input name="review" maxlength="100" /></label>
+      <label
+        >分享一张缩略图<input type="file" name="picture" accept="image/*"
+      /></label>
+      <label><input type="checkbox" name="clear" />移除旧照片</label>
+      <p>每人每店保留最近一次记录，伙伴可见。</p>
+      <nav>
+        <button type="button" id="back">取消</button
+        ><button type="button" id="remove">删除我的记录</button
+        ><button class="primary">保存并分享</button>
+      </nav>
+    </form>
+  </dialog>
+  <dialog id="photo"><img alt="用餐照片" /><button>关闭</button></dialog>
+  <div id="status" role="status"></div>
+  <script src="/leaflet/leaflet.js"></script>
+  <script type="module" src="/lan.js"></script>
+</html>

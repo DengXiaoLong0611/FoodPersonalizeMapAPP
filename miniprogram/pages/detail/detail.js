@@ -32,12 +32,10 @@ Page({
   },
   onHide() {
     this.active = false;
-    this.stopLocation();
     clearInterval(this.clock);
   },
   onUnload() {
     this.active = false;
-    this.stopLocation();
     clearInterval(this.clock);
   },
   async load() {
@@ -49,7 +47,6 @@ Page({
         likeLevel: d.likeLevel(record),
         character: api.character(),
       });
-      this.locate();
     } catch (error) {
       this.setData({ error: error.message });
     } finally {
@@ -63,31 +60,12 @@ Page({
         if (!this.active) return;
         this.updatePosition(p);
         this.queryRoute();
-        this.stopLocation();
-        this.listener = (position) => {
-          if (!this.active) return;
-          this.updatePosition(position);
-          if (
-            Date.now() - (this.lastRouteAt || 0) > 15000 &&
-            d.distance(this.routeOrigin, position) > 50
-          )
-            this.queryRoute();
-        };
-        wx.onLocationChange(this.listener);
-        wx.startLocationUpdate({ type: "gcj02", fail: () => {} });
       },
       fail: () =>
         this.setData({
           routeError: "允许定位后可查看距离与交通路线，点击重新定位可重试",
         }),
     });
-  },
-  stopLocation() {
-    if (this.listener) {
-      wx.offLocationChange(this.listener);
-      this.listener = null;
-    }
-    wx.stopLocationUpdate({});
   },
   updatePosition(location) {
     this.setData({
@@ -155,7 +133,8 @@ Page({
   async remove() {
     const response = await wx.showModal({
       title: "删除这份美食记忆？",
-      content: "店铺、菜品和照片都会移除。若已共享，双方在此店的心愿与用餐记录也会清除。",
+      content:
+        "店铺、菜品和照片都会移除。若已共享，双方在此店的心愿与用餐记录也会清除。",
       confirmText: "删除",
       confirmColor: "#c45262",
     });

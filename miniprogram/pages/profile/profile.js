@@ -17,8 +17,7 @@ Page({
     roleSaving: false,
   },
   onLoad() {
-    const profile = wx.getStorageSync("profile") || {};
-    this.setData(profile);
+    this.dirty = false;
   },
   onShow() {
     this.load();
@@ -31,7 +30,15 @@ Page({
     this.setData({ loading: true, error: "" });
     try {
       const identity = await api.call("login");
-      if (identity.profile && !this.dirty) this.setData(identity.profile);
+      if (!this.dirty) {
+        const legacy = wx.getStorageSync("profile") || {};
+        this.setData(
+          identity.profile || {
+            nickname: legacy.nickname || "吃饭小朋友",
+            avatar: legacy.avatar || "",
+          },
+        );
+      }
       this.setData({ loggedIn: true, character: api.character() });
       const result = await api.list();
       const records = result.records;
@@ -157,10 +164,7 @@ Page({
       const card = await api.call("profile", { nickname, avatar, character });
       this.dirty = false;
       this.setData(card);
-      wx.setStorageSync("profile", {
-        nickname: card.nickname,
-        avatar: card.avatar,
-      });
+      wx.removeStorageSync("profile");
       wx.showToast({ title: "资料已同步" });
     } catch (e) {
       api.error(e);

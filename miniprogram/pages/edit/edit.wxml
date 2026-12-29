@@ -24,6 +24,7 @@
     <button class="mint" bindtap="chooseLocation">
       📍 {{form.latitude?'重新选择店铺位置':'在地图上选一家店'}}
     </button>
+    <button class="secondary" bindtap="manualShop">手动标记店址（无需定位）</button>
     <view class="muted" style="margin-top: 15rpx">
       {{form.address || '选点后会带入地址和坐标'}}
     </view>
