@@ -100,6 +100,7 @@ module.exports = async function pair(db, read, uid, event) {
       const expired = row.point && row.point.until <= now;
       if (expired) row.point = null;
       if (expired || (row === mine && op !== "view")) {
+        row.revision = token();
         const { _id, ...data } = row;
         await ref.set({ data });
       }
@@ -168,6 +169,24 @@ module.exports = async function pair(db, read, uid, event) {
     shops(uid, mine.shared, true),
     shops(mine.peer, peer.shared, false),
   ]);
+  // Restaurant queries run outside the transaction. Discard a snapshot if
+  // either member withdrew consent while those queries were in flight.
+  await db.runTransaction(async (tx) => {
+    const members = tx.collection("pair_state");
+    for (const [id, snapshot] of [
+      [me, mine],
+      [hash(mine.peer), peer],
+    ]) {
+      const current = await read(members.doc(id));
+      requireValid(
+        current &&
+          current.session === snapshot.session &&
+          current.revision === snapshot.revision &&
+          (!current.point || current.point.until > Date.now()),
+        "共享内容已更新，请刷新",
+      );
+    }
+  });
   const stamp = (p) => (p ? { at: p.at, until: p.until } : null);
   return {
     bound: true,

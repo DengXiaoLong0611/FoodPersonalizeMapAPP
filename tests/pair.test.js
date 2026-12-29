@@ -79,17 +79,15 @@ test("逐店授权、三种直线距离、隐私字段、停止分享、超时�
   const a = { latitude: 22.53, longitude: 114.01 },
     b = { latitude: 22.56, longitude: 114.02 };
   for (const id of ["a1", "a2", "b1"]) {
-    await store
-      .doc(id)
-      .set({
-        data: {
-          _openid: id[0],
-          name: id,
-          ...shop,
-          note: "私密",
-          photos: ["私密"],
-        },
-      });
+    await store.doc(id).set({
+      data: {
+        _openid: id[0],
+        name: id,
+        ...shop,
+        note: "私密",
+        photos: ["私密"],
+      },
+    });
   }
   const session = await bind("a", "b");
   const view = (user) => run(user, "view");
@@ -178,16 +176,14 @@ test("两个页面通过 api 云函数完成分享卡片绑定、出发点和解
   const one = page(),
     two = page();
   try {
-    await store
-      .doc("shop")
-      .set({
-        data: {
-          _openid: "one",
-          name: "小馆",
-          latitude: 22.53,
-          longitude: 114.05,
-        },
-      });
+    await store.doc("shop").set({
+      data: {
+        _openid: "one",
+        name: "小馆",
+        latitude: 22.53,
+        longitude: 114.05,
+      },
+    });
     await one.act("invite");
     assert.ok(!one.onShareAppMessage({ from: "menu" }).path.includes("code="));
     const code = one
@@ -213,5 +209,30 @@ test("两个页面通过 api 云函数完成分享卡片绑定、出发点和解
   } finally {
     one.onHide();
     two.onHide();
+  }
+});
+
+test("读取途中撤回餐厅、停止位置或解绑，不返回旧快照", async () => {
+  for (const op of ["share", "point", "leave"]) {
+    const { run, bind, store, db } = fixture();
+    const session = await bind("a", "b");
+    await store
+      .doc("shop")
+      .set({
+        data: { _openid: "a", name: "小馆", latitude: 22.51, longitude: 114 },
+      });
+    await run("a", "share", { session, id: "shop", enabled: true });
+    await run("a", "point", {
+      session,
+      point: { latitude: 22.5, longitude: 114 },
+    });
+    const transaction = db.runTransaction;
+    db.runTransaction = async (fn) => {
+      db.runTransaction = transaction;
+      const result = await transaction(fn);
+      await run("a", op, { session, id: "shop", enabled: false, point: null });
+      return result;
+    };
+    await assert.rejects(run("b", "view"), /共享内容已更新/);
   }
 });
