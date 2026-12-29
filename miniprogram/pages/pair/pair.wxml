@@ -1,14 +1,15 @@
+<template name="identity"><view class="identity"><image wx:if="{{person.avatar}}" src="{{person.avatar}}" class="face"/><view wx:else class="face"><image src="{{person.character==='zelda'?'/assets/princess-moods.jpg':'/assets/hero-moods.jpg'}}"/></view><view>{{person.nickname}}</view><view class="fine">{{person.character==='zelda'?'小公主':'小勇者'}}</view></view></template>
 <view class="page">
   <view class="cover">
     <view><view class="eyebrow">饭饭小地图　/　双人手帐</view><view class="title">我的饭搭子</view></view>
-    <view class="portraits"><view class="face hero-face"><image src="/assets/hero-moods.jpg"/></view><view class="face princess-face"><image src="/assets/princess-moods.jpg"/></view></view>
+    <view wx:if="{{!bound}}" class="portraits"><view class="face hero-face"><image src="/assets/hero-moods.jpg"/></view><view class="face princess-face"><image src="/assets/princess-moods.jpg"/></view></view>
   </view>
   <view wx:if="{{loading}}" class="paper">正在更新…</view>
   <view wx:elif="{{error}}" class="paper">{{error}}<button bindtap="refresh">重新加载</button></view>
   <block wx:elif="{{!bound}}">
     <view class="paper rose">
       <view class="heading">两个人，下一顿去哪儿？</view>
-      <view>每人只绑定一位饭搭子。绑定后，你们可以挑选想分享的店，看看彼此离它有多远。</view>
+      <view>有效邀请码的持有人可查看你的昵称、头像和角色。每人只绑定一位饭搭子。绑定后，你们可以挑选想分享的店，看看彼此离它有多远。</view>
       <block wx:if="{{invite}}">
         <view class="fine">一次有效，{{until}} 到期。持码者可直接绑定，请只私发给搭子。</view>
         <button open-type="share">微信发给搭子</button>
@@ -20,10 +21,13 @@
     <view class="paper">
       <view class="heading">收到邀请了？</view>
       <input placeholder="粘贴对方的邀请码" value="{{code}}" bindinput="input" maxlength="64"/>
-      <button disabled="{{busy || !code}}" bindtap="accept">接受邀请</button>
+      <button wx:if="{{!inviter}}" disabled="{{busy || !code}}" bindtap="preview">查看邀请人</button>
+      <block wx:else><template is="identity" data="{{person:inviter}}"/><view class="fine">请核实邀请来自熟人。绑定后双方可见资料，餐厅和位置由你另行分享。</view>
+      <button disabled="{{busy}}" bindtap="accept">确认绑定</button></block>
     </view>
   </block>
   <block wx:else>
+    <view class="cover"><template is="identity" data="{{person:self}}"/><text>♡</text><template is="identity" data="{{person:partner}}"/></view>
     <view class="paper green">
       <view class="eyebrow">两处出发点相距 · 直线</view>
       <view class="apart">{{apart}}</view>

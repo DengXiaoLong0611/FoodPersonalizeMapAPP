@@ -32,7 +32,7 @@
         <input
           type="nickname"
           value="{{nickname}}"
-          bindblur="nickname"
+          bindinput="nickname" bindblur="nickname"
           class="name"
           maxlength="30"
         />
@@ -41,6 +41,10 @@
         </view>
       </view>
     </view>
+    <view class="muted">保存后，昵称、头像和角色会同步到微信云端，绑定的搭子和有效邀请的持码人可见。</view>
+    <button disabled="{{roleSaving || loading}}" bindtap="saveCard">保存并同步资料</button>
+    <button wx:if="{{avatar}}" class="secondary" bindtap="clearAvatar">移除头像，改用角色</button>
+    <canvas type="2d" id="portrait" style="position:fixed;left:-500px;top:0;width:128px;height:128px;"/>
     <view class="divider" />
     <view class="row between">
       <view>

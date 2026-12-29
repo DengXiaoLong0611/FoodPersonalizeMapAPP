@@ -1,3 +1,4 @@
+const identity = require("./identity");
 const cloud = require("wx-server-sdk");
 const https = require("https");
 const crypto = require("crypto");
@@ -75,32 +76,21 @@ exports.main = async (event) => {
         const id = crypto.createHash("sha256").update(openid).digest("hex");
         const user = db.collection("users").doc(id);
         const existing = await readOptional(user);
-        if (!existing)
-          await user.set({ data: { _openid: openid, createdAt: Date.now() } });
         return {
           ok: true,
           data: {
             loggedIn: true,
+            profile: existing?.nickname ? identity.card(existing) : null,
             storagePrefix: "food/" + id + "/",
             character: (existing && existing.character) || "link",
           },
         };
       }
       case "profile": {
-        if (!["link", "zelda"].includes(event.character))
-          throw rejection("请选择有效角色");
-        const id = crypto.createHash("sha256").update(openid).digest("hex");
-        await db
-          .collection("users")
-          .doc(id)
-          .set({
-            data: {
-              _openid: openid,
-              character: event.character,
-              updatedAt: Date.now(),
-            },
-          });
-        return { ok: true, data: { character: event.character } };
+        return {
+          ok: true,
+          data: await identity.save(db, readOptional, openid, event),
+        };
       }
       case "list": {
         let all = [];

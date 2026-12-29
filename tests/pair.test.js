@@ -261,3 +261,35 @@ test("双向心愿、各自评价、按需加载照片、撤回重分享和删�
   assert.ok(!JSON.stringify([...rows.values()]).includes(thumbnail));
   assert.equal((await run("b", "view")).shops.length, 0);
 });
+
+test("有效邀请码仅预览资料，角色更新保留昵称，解绑后不可继续读取", async () => {
+  const { db, run } = fixture();
+  const identity = require("../cloudfunctions/api/identity");
+  const read = async (ref) => (await ref.get()).data;
+  await identity.save(db, read, "secret-a", {
+    nickname: "小桃",
+    character: "link",
+    avatar: "",
+  });
+  await identity.save(db, read, "secret-a", { character: "zelda" });
+  const { code } = await run("secret-a", "invite");
+  const { inviter } = await run("b", "preview", { code });
+  assert.deepEqual(inviter, {
+    nickname: "小桃",
+    character: "zelda",
+    avatar: "",
+  });
+  await run("b", "accept", { code });
+  const view = await run("b", "view");
+  assert.deepEqual(view.partner, inviter);
+  await assert.rejects(run("c", "preview", { code }));
+  await assert.rejects(
+    identity.save(db, read, "b", {
+      nickname: "a",
+      character: "link",
+      avatar: "https://example.org",
+    }),
+  );
+  await run("b", "leave", { session: view.session });
+  assert.equal((await run("b", "view")).partner, undefined);
+});

@@ -1,3 +1,4 @@
+const identity = require("./identity");
 const crypto = require("crypto");
 const { distance } = require("./domain");
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -33,7 +34,7 @@ module.exports = async function pair(db, read, uid, event) {
       await member.set({ data: { pending, until: now + hour } });
       return { code, until: now + hour };
     }
-    if (op === "accept") {
+    if (op === "accept" || op === "preview") {
       requireValid(!mine.peer, "你已有饭搭子");
       requireValid(
         typeof event.code === "string" && /^[a-f0-9]{32}$/.test(event.code),
@@ -46,6 +47,8 @@ module.exports = async function pair(db, read, uid, event) {
       const other = doc(hash(invite.owner));
       const owner = await read(other);
       requireValid(owner && !owner.peer && owner.pending === key);
+      if (op === "preview")
+        return { inviter: await identity.lookup(tx, read, invite.owner) };
       const session = token();
       if (mine.pending) await doc(mine.pending).remove();
       await doc(key).remove();
@@ -179,7 +182,12 @@ module.exports = async function pair(db, read, uid, event) {
     return { bound: true, mine, peer };
   });
   if (op !== "view" || !state.bound)
-    return op === "view" || op === "photo" || op === "invite" ? state : {};
+    return op === "preview" ||
+      op === "view" ||
+      op === "photo" ||
+      op === "invite"
+      ? state
+      : {};
   const { mine, peer } = state;
   async function loadShops(owner, ids, own) {
     const result = [];
@@ -256,7 +264,7 @@ module.exports = async function pair(db, read, uid, event) {
   ]);
   // Restaurant queries run outside the transaction. Discard a snapshot if
   // either member withdrew consent while those queries were in flight.
-  await db.runTransaction(async (tx) => {
+  const profiles = await db.runTransaction(async (tx) => {
     const members = tx.collection("pair_state");
     for (const [id, snapshot] of [
       [me, mine],
@@ -271,6 +279,10 @@ module.exports = async function pair(db, read, uid, event) {
         "共享内容已更新，请刷新",
       );
     }
+    return {
+      self: await identity.lookup(tx, read, uid),
+      partner: await identity.lookup(tx, read, mine.peer),
+    };
   });
   const shops = own.concat(theirs);
   // Same answer for both accounts, even when their lists arrive in opposite order.
@@ -285,6 +297,7 @@ module.exports = async function pair(db, read, uid, event) {
   const stamp = (p) => (p ? { at: p.at, until: p.until } : null);
   return {
     bound: true,
+    ...profiles,
     session: mine.session,
     now: Date.now(),
     mine: stamp(mine.point),

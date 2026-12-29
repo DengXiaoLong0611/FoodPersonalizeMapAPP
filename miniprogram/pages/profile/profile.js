@@ -30,7 +30,8 @@ Page({
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      await api.call("login");
+      const identity = await api.call("login");
+      if (identity.profile && !this.dirty) this.setData(identity.profile);
       this.setData({ loggedIn: true, character: api.character() });
       const result = await api.list();
       const records = result.records;
@@ -99,22 +100,72 @@ Page({
     }
   },
   nickname(e) {
-    this.setData({ nickname: e.detail.value || "吃饭小朋友" });
-    wx.setStorageSync("profile", {
-      nickname: this.data.nickname,
-      avatar: this.data.avatar,
-    });
+    this.dirty = true;
+    this.setData({ nickname: e.detail.value });
   },
   avatar(e) {
-    wx.saveFile({
-      tempFilePath: e.detail.avatarUrl,
-      success: (r) => {
-        this.setData({ avatar: r.savedFilePath });
-        wx.setStorageSync("profile", {
-          nickname: this.data.nickname,
-          avatar: r.savedFilePath,
+    this.dirty = true;
+    this.setData({ avatar: e.detail.avatarUrl });
+  },
+  clearAvatar() {
+    this.dirty = true;
+    this.setData({ avatar: "" });
+  },
+  async saveCard() {
+    if (this.data.roleSaving) return;
+    this.setData({ roleSaving: true });
+    try {
+      const { nickname, character } = this.data;
+      let avatar = this.data.avatar;
+      if (avatar && !avatar.startsWith("data:image/jpeg;base64,")) {
+        avatar = await new Promise((resolve, reject) => {
+          wx.createSelectorQuery()
+            .in(this)
+            .select("#portrait")
+            .node((r) => {
+              if (!r || !r.node) return reject(Error("画布未就绪"));
+              const canvas = r.node,
+                image = canvas.createImage();
+              image.onerror = () => reject(Error("请重新选择头像"));
+              image.onload = () => {
+                try {
+                  canvas.width = canvas.height = 128;
+                  const side = Math.min(image.width, image.height);
+                  canvas
+                    .getContext("2d")
+                    .drawImage(
+                      image,
+                      (image.width - side) / 2,
+                      (image.height - side) / 2,
+                      side,
+                      side,
+                      0,
+                      0,
+                      128,
+                      128,
+                    );
+                  resolve(canvas.toDataURL("image/jpeg", 0.72));
+                } catch (e) {
+                  reject(e);
+                }
+              };
+              image.src = avatar;
+            })
+            .exec();
         });
-      },
-    });
+      }
+      const card = await api.call("profile", { nickname, avatar, character });
+      this.dirty = false;
+      this.setData(card);
+      wx.setStorageSync("profile", {
+        nickname: card.nickname,
+        avatar: card.avatar,
+      });
+      wx.showToast({ title: "资料已同步" });
+    } catch (e) {
+      api.error(e);
+    } finally {
+      this.setData({ roleSaving: false });
+    }
   },
 });

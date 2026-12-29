@@ -8,6 +8,9 @@ const clock = (ms) => {
     .join(":");
 };
 const empty = {
+  self: null,
+  partner: null,
+  inviter: null,
   shops: [],
   pick: null,
   photo: "",
@@ -93,6 +96,8 @@ Page({
       }
       this.setData({
         bound: true,
+        self: r.self || null,
+        partner: r.partner || null,
         pick: r.shops.find((s) => s._id === r.pick) || null,
         photo: "",
         session: r.session,
@@ -216,17 +221,20 @@ Page({
       : { title: "饭饭小地图", path: "/pages/map/map" };
   },
   input(e) {
-    this.setData({ code: e.detail.value.trim() });
+    this.setData({ inviter: null, code: e.detail.value.trim() });
+  },
+  async preview() {
+    const code = this.data.code.trim();
+    try {
+      const { inviter } = await call("preview", { code });
+      if (this.active && code === this.data.code.trim())
+        this.setData({ inviter });
+    } catch (e) {
+      api.error(e);
+    }
   },
   accept() {
-    const code = this.data.code;
-    wx.showModal({
-      title: "成为饭搭子？",
-      content: "请确认邀请来自你认识的人。绑定后只共享你主动选择的店铺和距离。",
-      success: (r) => {
-        if (r.confirm) this.act("accept", { code });
-      },
-    });
+    if (this.data.inviter) this.act("accept", { code: this.data.code.trim() });
   },
   leave() {
     const session = this.data.session;
