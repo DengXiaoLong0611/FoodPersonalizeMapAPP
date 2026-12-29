@@ -11,6 +11,7 @@ const empty = {
   shops: [],
   visible: [],
   markers: [],
+  points: [],
   mine: "",
   peer: "",
   apart: "",
@@ -147,6 +148,10 @@ Page({
     this.setData({
       visible,
       markers,
+      points:
+        visible.length > 1
+          ? visible.map(({ latitude, longitude }) => ({ latitude, longitude }))
+          : [],
       latitude: center.latitude,
       longitude: center.longitude,
     });
@@ -162,7 +167,7 @@ Page({
   },
   focus(e) {
     const s = this.data.visible[e.currentTarget.dataset.index];
-    this.setData({ latitude: s.latitude, longitude: s.longitude });
+    this.setData({ points: [], latitude: s.latitude, longitude: s.longitude });
     wx.pageScrollTo({ selector: "#pairmap" });
   },
   async act(op, payload = {}) {

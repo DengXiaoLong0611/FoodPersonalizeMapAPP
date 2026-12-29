@@ -56,9 +56,11 @@ function panel(user) {
     11,
   );
   const layer = L.layerGroup().addTo(map);
+  map.createPane("district").style.zIndex = 150;
   district.then((json) =>
     L.geoJSON(json, {
       interactive: false,
+      pane: "district",
       style: {
         weight: 1,
         color: "#b3c8a8",
@@ -73,10 +75,11 @@ function panel(user) {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap contributors",
     maxZoom: 18,
-    pane: "overlayPane",
+
     opacity: 0.85,
   }).addTo(map);
-  let tab = 0,
+  let lastBounds = "",
+    tab = 0,
     state = {},
     mode = "",
     generation = 0;
@@ -125,6 +128,16 @@ function panel(user) {
     const list = r.shops.filter((s) =>
       tab === 0 ? s.shared : tab === 1 ? s.own : !s.own,
     );
+    const boundsKey = JSON.stringify(
+      list.map((s) => [s.latitude, s.longitude]),
+    );
+    if (boundsKey !== lastBounds && list.length) {
+      map.fitBounds(
+        list.map((s) => [s.latitude, s.longitude]),
+        { padding: [48, 48], maxZoom: 14, animate: false },
+      );
+    }
+    lastBounds = boundsKey;
     layer.clearLayers();
     el(".list").innerHTML =
       list

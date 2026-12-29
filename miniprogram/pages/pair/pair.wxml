@@ -1,6 +1,8 @@
 <view class="page">
-  <view class="eyebrow">饭饭小地图　/　双人手帐</view>
-  <view class="title">我的饭搭子</view>
+  <view class="cover">
+    <view><view class="eyebrow">饭饭小地图　/　双人手帐</view><view class="title">我的饭搭子</view></view>
+    <view class="portraits"><view class="face hero-face"><image src="/assets/hero-moods.jpg"/></view><view class="face princess-face"><image src="/assets/princess-moods.jpg"/></view></view>
+  </view>
   <view wx:if="{{loading}}" class="paper">正在更新…</view>
   <view wx:elif="{{error}}" class="paper">{{error}}<button bindtap="refresh">重新加载</button></view>
   <block wx:elif="{{!bound}}">
@@ -23,8 +25,8 @@
   </block>
   <block wx:else>
     <view class="paper green">
-      <view>两处出发点相距 · 直线</view>
-      <view class="heading">{{apart}}</view>
+      <view class="eyebrow">两处出发点相距 · 直线</view>
+      <view class="apart">{{apart}}</view>
       <view>我　　{{mine}}</view><view>搭子　{{peer}}</view>
       <view class="actions"><button data-method="gps" bindtap="select">用当前位置</button><button class="soft" bindtap="select">手动选点</button></view>
       <button wx:if="{{hasPoint}}" class="soft" bindtap="stop">停止分享我的出发点</button>
@@ -33,14 +35,14 @@
     <view class="actions">
       <button wx:for="{{tabs}}" wx:key="*this" class="{{filter===index?'':'soft'}}" data-index="{{index}}" bindtap="tab">{{item}}</button>
     </view>
-    <map id="pairmap" latitude="{{latitude}}" longitude="{{longitude}}" scale="12" markers="{{markers}}" bindmarkertap="pin" bindcallouttap="pin"/>
+    <map id="pairmap" latitude="{{latitude}}" longitude="{{longitude}}" scale="12" include-points="{{points}}" markers="{{markers}}" bindmarkertap="pin" bindcallouttap="pin"/>
     <view class="fine">蓝色是我，粉色是搭子。点店名可在地图上查看。</view>
     <view wx:if="{{!visible.length}}" class="paper">{{filter===0?'共同地图还是空的。去「我的店」分享第一家吧。':filter===1?'先去「记一口」收藏一家店吧。':'搭子还没有分享店铺。'}}</view>
     <view class="paper" wx:for="{{visible}}" wx:key="_id" id="shop{{index}}">
       <view class="fine">{{item.own?(item.shared?'我 · 已共享':'仅自己可见'):'搭子分享'}}　{{item.category}}</view>
       <view class="heading" data-index="{{index}}" bindtap="focus">{{item.name}}　⌖</view>
       <view>{{item.address}}</view>
-      <view class="dist">距我 {{item.a}}　<text wx:if="{{item.shared}}">距搭子 {{item.b}}</text></view>
+      <view class="dist"><text>距我 {{item.a}}</text><text wx:if="{{item.shared}}">距搭子 {{item.b}}</text></view>
       <button wx:if="{{item.own}}" disabled="{{busy}}" class="{{item.shared?'soft':''}}" data-index="{{index}}" bindtap="share">{{item.shared?'撤回共享':'分享到共同地图'}}</button>
     </view>
     <button class="soft" bindtap="leave">解除绑定</button>
