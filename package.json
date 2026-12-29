@@ -10,7 +10,8 @@
     "test:browser": "node scripts/smoke-local.mjs",
     "build": "node scripts/build-cloud.js",
     "test:cloud": "node scripts/test-cloud.mjs",
-    "build:wechat": "node scripts/wechat-local.js"
+    "build:wechat": "node scripts/wechat-local.js",
+    "duo": "node local/duo-server.js"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
