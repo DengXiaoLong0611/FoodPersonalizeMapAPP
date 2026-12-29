@@ -246,3 +246,4 @@ map {
   border-top: 2rpx dashed #ded3c2;
   margin: 25rpx 0;
 }
+.pair-link { background:#ffe0e8; color:#883d56; font-weight:600; padding:22rpx 28rpx; margin:18rpx 0; border-radius:28rpx; }

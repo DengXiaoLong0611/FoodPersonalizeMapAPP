@@ -3,7 +3,9 @@
     "pages/map/map",
     "pages/edit/edit",
     "pages/profile/profile",
-    "pages/detail/detail"
+    "pages/detail/detail",
+    "pages/pair/pair",
+    "pages/origin/origin"
   ],
   "window": {
     "navigationBarTitleText": "饭饭小地图",
@@ -32,7 +34,7 @@
   },
   "permission": {
     "scope.userLocation": {
-      "desc": "显示你与收藏美食店铺的距离和路线"
+      "desc": "计算店铺距离和路线，主动分享出发点后计算双人距离"
     },
     "scope.record": {
       "desc": "将美食语音备注转成文字"

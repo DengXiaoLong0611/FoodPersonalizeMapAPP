@@ -10,6 +10,7 @@
     </view>
     <view class="hero-emoji">🍙</view>
   </view>
+  <navigator url="/pages/pair/pair" class="pair-link">我的饭搭子 · 双人地图　›</navigator>
   <input
     class="input"
     placeholder="找店名、口味，或者那道念念不忘的菜"
@@ -94,7 +95,7 @@
       <text class="link">去翻翻记忆 →</text>
     </view>
   </view>
-  <view wx:if="{{!loading &amp;&amp; !visible.length}}" class="card empty">
+  <view wx:if="{{!loading && !visible.length}}" class="card empty">
     <text class="empty-icon">🥟</text>
     <view class="section">
       {{records.length?'换个关键词试试':'第一口快乐，由你来记'}}

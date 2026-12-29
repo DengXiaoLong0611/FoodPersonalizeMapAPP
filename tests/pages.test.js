@@ -79,3 +79,64 @@ test("个人页可通过正常入口统计菜品与全部照片", async () => {
   assert.equal(p.data.dishCount, 1);
   assert.equal(p.data.photoCount, 3);
 });
+test("双人地图只在我的店展示私有记录，隐藏及断网时清空共享信息", async () => {
+  const p = page("pair");
+  const now = Date.now();
+  const shops = [
+    { own: true, shared: false },
+    { own: true, shared: true },
+    { own: false, shared: true },
+  ].map((s, i) => ({
+    ...s,
+    _id: String(i),
+    name: "店" + i,
+    latitude: 22.55,
+    longitude: 114.03,
+    fromMe: 400,
+    fromPeer: s.shared ? 1300 : null,
+  }));
+  global.wx = {
+    cloud: {
+      callFunction: async () => ({
+        result: {
+          ok: true,
+          data: {
+            bound: true,
+            now,
+            session: "test",
+            shops,
+            apart: 2000,
+            mine: null,
+            peer: null,
+          },
+        },
+      }),
+    },
+  };
+  p.active = true;
+  await p.refresh();
+  try {
+    assert.equal(p.data.apart, "2.0 km");
+    assert.equal(p.data.markers.length, 2);
+    assert.equal(p.data.visible[0].b, "1.3 km");
+    p.tab({ currentTarget: { dataset: { index: 1 } } });
+    assert.deepEqual(
+      p.data.visible.map((s) => s._id),
+      ["0", "1"],
+    );
+    p.tab({ currentTarget: { dataset: { index: 2 } } });
+    assert.deepEqual(
+      p.data.visible.map((s) => s._id),
+      ["2"],
+    );
+    global.wx.cloud.callFunction = async () => {
+      throw Error("offline");
+    };
+    await p.refresh();
+    assert.equal(p.data.shops.length, 0);
+    assert.equal(p.data.error, "offline");
+  } finally {
+    p.onHide();
+  }
+  assert.equal(p.data.session, "");
+});

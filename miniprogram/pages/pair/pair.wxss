@@ -1,0 +1,12 @@
+.paper{margin:24rpx 0;padding:28rpx;background:white;border-radius:32rpx;line-height:1.65;overflow-wrap:anywhere}
+.rose{background:#ffe2e9}
+.green{background:#d9f5e7}
+.heading{font-size:36rpx;font-weight:750;margin:8rpx 0 16rpx}
+.actions{display:flex;gap:12rpx}
+.actions button{flex:1;padding:0 4rpx}
+button{margin-top:16rpx}
+.soft{background:#fff9ef;border:2rpx solid #eadcc9}
+.fine{color:#735e54;font-size:24rpx;margin-top:14rpx}
+.dist{font-weight:600;color:#8a4056;margin-top:12rpx}
+input{height:88rpx;background:#fff9ef;border-radius:20rpx;padding:0 18rpx}
+map{margin-top:22rpx;width:100%;height:480rpx;border-radius:26rpx}

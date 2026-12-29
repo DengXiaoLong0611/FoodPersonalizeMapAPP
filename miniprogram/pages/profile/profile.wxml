@@ -1,6 +1,7 @@
 <view class="page">
   <view class="eyebrow">一人一份，好吃的生活档案</view>
   <view class="title">我的食光 🍮</view>
+  <navigator url="/pages/pair/pair" class="pair-link">我的饭搭子 · 双人地图　›</navigator>
   <view class="hero mint">
     <view class="row">
       <button
@@ -114,7 +115,7 @@
     </view>
     <text class="link">翻开 →</text>
   </view>
-  <view wx:if="{{!loading &amp;&amp; !visible.length}}" class="card empty">
+  <view wx:if="{{!loading && !visible.length}}" class="card empty">
     <text class="empty-icon">🍡</text>
     <view class="section">美味故事从一口开始</view>
     <button bindtap="add">去记一家店</button>

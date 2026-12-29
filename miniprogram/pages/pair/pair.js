@@ -1,0 +1,268 @@
+const api = require("../../services/api");
+const { formatDistance } = require("../../utils/domain");
+const call = (op, fields) => api.call("pair", { op, ...fields });
+const clock = (ms) => {
+  const d = new Date(ms);
+  return [d.getHours(), d.getMinutes()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+};
+const empty = {
+  shops: [],
+  visible: [],
+  markers: [],
+  mine: "",
+  peer: "",
+  apart: "",
+  session: "",
+  bound: false,
+};
+Page({
+  data: {
+    ...empty,
+    loading: true,
+    busy: false,
+    code: "",
+    invite: "",
+    pending: false,
+    filter: 0,
+    tabs: ["共同地图", "我的店", "搭子的店"],
+    latitude: 22.5431,
+    longitude: 114.0579,
+  },
+  onLoad(options) {
+    this.setData({ code: options.code || "" });
+  },
+  onShow() {
+    this.active = true;
+    this.refresh();
+  },
+  onHide() {
+    this.active = false;
+    clearTimeout(this.timer);
+    this.version++;
+    this.setData({
+      ...empty,
+      loading: true,
+      latitude: 22.5431,
+      longitude: 114.0579,
+    });
+  },
+  onUnload() {
+    this.active = false;
+    clearTimeout(this.timer);
+  },
+  async onPullDownRefresh() {
+    await this.refresh();
+    wx.stopPullDownRefresh();
+  },
+  async refresh() {
+    if (!this.active) return;
+    clearTimeout(this.timer);
+    const version = (this.version = (this.version || 0) + 1);
+    const start = Date.now();
+    try {
+      const r = await call("view");
+      if (!this.active || version !== this.version) return;
+      if (!r.bound) {
+        this.setData({
+          ...empty,
+          loading: false,
+          error: "",
+          pending: r.pending,
+          filter: 0,
+          invite: r.pending ? this.data.invite : "",
+        });
+        if (r.pending) this.timer = setTimeout(() => this.refresh(), 15000);
+        return;
+      }
+      const stamp = (p) =>
+        p ? clock(p.at) + " 更新 · " + clock(p.until) + " 到期" : "未分享";
+      const ttl =
+        Math.min(
+          ...[r.mine, r.peer].filter(Boolean).map((p) => p.until - r.now),
+        ) -
+        (Date.now() - start);
+      if (ttl <= 0) {
+        this.setData({ ...empty, loading: true });
+        this.timer = setTimeout(() => this.refresh(), 500);
+        return;
+      }
+      this.setData({
+        bound: true,
+        session: r.session,
+        invite: "",
+        code: "",
+        loading: false,
+        error: "",
+        mine: stamp(r.mine),
+        peer: stamp(r.peer),
+        hasPoint: !!r.mine,
+        apart: r.apart === null ? "双方分享后可见" : formatDistance(r.apart),
+        shops: r.shops.map((s) => ({
+          ...s,
+          a: s.fromMe === null ? "—" : formatDistance(s.fromMe),
+          b: s.fromPeer === null ? "—" : formatDistance(s.fromPeer),
+        })),
+      });
+      this.render();
+      this.timer = setTimeout(
+        () => {
+          if (ttl <= 60000) this.setData({ ...empty, loading: true });
+          this.refresh();
+        },
+        Math.min(60000, ttl),
+      );
+    } catch (e) {
+      if (this.active && version === this.version)
+        this.setData({
+          ...empty,
+          loading: false,
+          error: e.message || "连接失败，请刷新",
+        });
+    }
+  },
+  render() {
+    const f = this.data.filter;
+    const visible = this.data.shops.filter((s) =>
+      f === 0 ? s.shared : f === 1 ? s.own : !s.own,
+    );
+    const markers = visible.map((s, i) => ({
+      id: i + 1,
+      latitude: s.latitude,
+      longitude: s.longitude,
+      width: 30,
+      height: 38,
+      iconPath: "/assets/pin.png",
+      callout: {
+        content: (s.own ? "我 · " : "搭子 · ") + s.name,
+        display: "ALWAYS",
+        padding: 6,
+        borderRadius: 10,
+        color: "#453e37",
+        bgColor: s.own ? "#cceaff" : "#ffd6e3",
+      },
+    }));
+    const center = visible[0] || { latitude: 22.5431, longitude: 114.0579 };
+    this.setData({
+      visible,
+      markers,
+      latitude: center.latitude,
+      longitude: center.longitude,
+    });
+  },
+  tab(e) {
+    this.setData({ filter: Number(e.currentTarget.dataset.index) });
+    this.render();
+  },
+  pin(e) {
+    const i = e.detail.markerId - 1;
+    if (this.data.visible[i])
+      wx.pageScrollTo({ selector: "#shop" + i, duration: 240 });
+  },
+  focus(e) {
+    const s = this.data.visible[e.currentTarget.dataset.index];
+    this.setData({ latitude: s.latitude, longitude: s.longitude });
+    wx.pageScrollTo({ selector: "#pairmap" });
+  },
+  async act(op, payload = {}) {
+    if (this.data.busy) return;
+    this.setData({ busy: true });
+    try {
+      const result = await call(op, { session: this.data.session, ...payload });
+      if (op === "invite")
+        this.setData({ invite: result.code, until: clock(result.until) });
+      if (op === "cancel" || op === "accept")
+        this.setData({ invite: "", code: "" });
+    } catch (e) {
+      api.error(e);
+    } finally {
+      this.setData({ busy: false });
+      await this.refresh();
+    }
+  },
+  invite() {
+    this.act("invite");
+  },
+  cancel() {
+    this.act("cancel");
+  },
+  copy() {
+    wx.setClipboardData({ data: this.data.invite });
+  },
+  onShareAppMessage(event) {
+    return event.from === "button" && this.data.invite
+      ? {
+          title: "一起探索好吃的，成为我的饭搭子",
+          path: "/pages/pair/pair?code=" + this.data.invite,
+        }
+      : { title: "饭饭小地图", path: "/pages/map/map" };
+  },
+  input(e) {
+    this.setData({ code: e.detail.value.trim() });
+  },
+  accept() {
+    const code = this.data.code;
+    wx.showModal({
+      title: "成为饭搭子？",
+      content: "请确认邀请来自你认识的人。绑定后只共享你主动选择的店铺和距离。",
+      success: (r) => {
+        if (r.confirm) this.act("accept", { code });
+      },
+    });
+  },
+  leave() {
+    const session = this.data.session;
+    wx.showModal({
+      title: "解除绑定？",
+      content: "双方停止共享，个人店铺保留。再次绑定需重新选择店铺。",
+      success: (r) => {
+        if (r.confirm) this.act("leave", { session });
+      },
+    });
+  },
+  share(e) {
+    const s = this.data.visible[e.currentTarget.dataset.index];
+    const payload = {
+      id: s._id,
+      enabled: !s.shared,
+      session: this.data.session,
+    };
+    if (s.shared) return this.act("share", payload);
+    wx.showModal({
+      title: "分享「" + s.name + "」？",
+      content:
+        "搭子可以看到店名、分类、地址和地图点位，后续修改会同步。照片和备注仍私密。",
+      success: (r) => {
+        if (r.confirm) this.act("share", payload);
+      },
+    });
+  },
+  stop() {
+    this.act("point", { point: null });
+  },
+  select(e) {
+    const session = this.data.session;
+    const method = e.currentTarget.dataset.method;
+    const success = ({ latitude, longitude }) =>
+      wx.showModal({
+        title: "用这个出发点计算距离？",
+        content:
+          "云端使用一次选定的位置计算双人和共享店铺距离。搭子看到距离和时间，可能据此推测位置。1 小时有效，可随时停止。",
+        success: (r) => {
+          if (r.confirm)
+            this.act("point", { session, point: { latitude, longitude } });
+        },
+      });
+    const fail = (e) => {
+      if (!/cancel/.test(e.errMsg || ""))
+        api.error(new Error("定位不可用，请手动选点"));
+    };
+    if (method === "gps") wx.getLocation({ type: "gcj02", success, fail });
+    else
+      wx.navigateTo({
+        url: "/pages/origin/origin",
+        events: { selected: success },
+      });
+  },
+});

@@ -66,6 +66,8 @@ exports.main = async (event) => {
     const { OPENID: openid } = cloud.getWXContext();
     if (!openid) throw rejection("请在微信中登录后使用");
     switch (event.action) {
+      case "pair":
+        return { ok: true, data: await require("./pair")(db, readOptional, openid, event) };
       case "login": {
         const id = crypto.createHash("sha256").update(openid).digest("hex");
         const user = db.collection("users").doc(id);

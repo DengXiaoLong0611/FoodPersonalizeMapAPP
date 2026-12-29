@@ -196,8 +196,7 @@
     </button>
   </view>
   <button loading="{{saving}}" disabled="{{saving || loading}}" bindtap="save">
-    {{saving?'正在收藏这份快乐…':pending?'重试确认上一笔保存':'♡
-    保存到我的美食地图'}}
+    {{saving?'正在收藏这份快乐…':pending?'重试确认上一笔保存':'♡ 保存到我的美食地图'}}
   </button>
   <view class="footer-note">照片与记录将同步到你的微信云端空间</view>
 </view>
