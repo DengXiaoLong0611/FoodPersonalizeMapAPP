@@ -41,7 +41,8 @@
         </view>
       </view>
     </view>
-    <view class="muted">保存后，昵称、头像和角色会同步到微信云端，绑定的伙伴和有效邀请的持码人可见。</view>
+    <view class="muted">保存后，昵称、头像和角色会同步到微信云端，绑定的伙伴和有效邀请的持码人可见。昵称和头像会先经过微信内容安全检查。</view>
+    <view wx:if="{{avatarStatus && avatarStatus!=='pass'}}" class="muted">{{avatarStatus==='pending'?'头像审核中，通过前伙伴看不到。':avatarStatus==='reject'?'头像没有通过审核，伙伴看不到，请换一张。':'头像还没审核完，请重新保存一次。'}}</view>
     <button disabled="{{roleSaving || loading}}" bindtap="saveCard">保存并同步资料</button>
     <button wx:if="{{avatar}}" class="secondary" bindtap="clearAvatar">移除头像，改用角色</button>
     <canvas type="2d" id="portrait" style="position:fixed;left:-500px;top:0;width:128px;height:128px;"/>
@@ -88,7 +89,8 @@
     </view>
   </view>
   <view class="muted" style="margin-top: 20rpx">
-    头像与昵称可选，保存在当前手机。
+    头像与昵称可选。美食记录同步到微信云端；草稿和离线缓存留在当前手机。
+    <text class="link" bindtap="privacy">查看隐私保护指引</text>
   </view>
   <view wx:if="{{offline}}" class="error">
     正在查看离线缓存，下拉可重新同步

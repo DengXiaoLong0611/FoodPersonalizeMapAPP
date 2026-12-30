@@ -11,6 +11,7 @@ Page({
     query: "",
     nickname: "吃饭小朋友",
     avatar: "",
+    avatarStatus: "",
     offline: false,
     loggedIn: false,
     character: "link",
@@ -68,6 +69,11 @@ Page({
       this.setData({ loading: false });
     }
   },
+  privacy() {
+    const fail = () => api.error(new Error("请在小程序资料页查看隐私保护指引"));
+    if (wx.openPrivacyContract) wx.openPrivacyContract({ fail });
+    else fail();
+  },
   filter() {
     const q = this.data.query.trim();
     this.setData({
@@ -112,11 +118,11 @@ Page({
   },
   avatar(e) {
     this.dirty = true;
-    this.setData({ avatar: e.detail.avatarUrl });
+    this.setData({ avatar: e.detail.avatarUrl, avatarStatus: "" });
   },
   clearAvatar() {
     this.dirty = true;
-    this.setData({ avatar: "" });
+    this.setData({ avatar: "", avatarStatus: "" });
   },
   async saveCard() {
     if (this.data.roleSaving) return;

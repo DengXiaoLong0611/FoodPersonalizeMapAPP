@@ -1,4 +1,5 @@
 const identity = require("./identity");
+const { local } = require("./safety");
 const crypto = require("crypto");
 const { distance } = require("./domain");
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -22,8 +23,62 @@ function clearShop(row, id) {
   row.wishes = (row.wishes || []).filter((value) => value !== id);
   if (row.visits) delete row.visits[hash(id)];
 }
+const shopText = (shop) =>
+  [shop.name, shop.address, shop.category].filter(Boolean).join("\n");
+function validateVisit({ date, review, photo = "" }, now) {
+  const today = new Date(now + 8 * hour).toISOString().slice(0, 10);
+  requireValid(
+    typeof date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().startsWith(date) &&
+      date <= today,
+    "请选择有效的用餐日期",
+  );
+  requireValid(
+    typeof review === "string" && review.length <= 100,
+    "评价限 100 字",
+  );
+  requireValid(
+    typeof photo === "string" &&
+      photo.length <= 48000 &&
+      (!photo ||
+        (/^\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(photo) &&
+          Buffer.from(photo, "base64").subarray(-2).toString("hex") ===
+            "ffd9")),
+    "请使用较小的 JPEG 照片",
+  );
+}
+// 网络检查放在事务外，事务里再确认绑定和内容没有变化。
+async function screen(db, read, uid, event, safety) {
+  const { op, id } = event;
+  const adding = op === "visit" && event.remove !== true;
+  const sharing = op === "share" && event.enabled === true;
+  if (!adding && !sharing) return "";
+  const member = await read(db.collection("pair_state").doc(hash(uid)));
+  requireValid(member?.peer && event.session === member.session);
+  if (adding) {
+    validateVisit(event, Date.now());
+    await safety.text(uid, 2, event.review);
+    await safety.image(uid, 2, event.photo || "");
+    return "";
+  }
+  requireValid(typeof id === "string" && !!id, "请选择店铺");
+  const record = await read(db.collection("restaurants").doc(id));
+  requireValid(record && record._openid === uid, "只能分享自己的店铺");
+  const text = shopText(record);
+  await safety.text(uid, 4, text);
+  return text;
+}
 // A member owns exactly one document. Both ends change together in a transaction.
-module.exports = async function pair(db, read, uid, event) {
+module.exports = async function pair(
+  db,
+  read,
+  uid,
+  event,
+  safety = local,
+) {
+  const screened = await screen(db, read, uid, event, safety);
   const me = hash(uid);
   const op = event.op;
   const state = await db.runTransaction(async (tx) => {
@@ -58,7 +113,7 @@ module.exports = async function pair(db, read, uid, event) {
       const owner = await read(other);
       requireValid(owner && !owner.peer && owner.pending === key);
       if (op === "preview")
-        return { inviter: await identity.lookup(tx, read, invite.owner) };
+        return { inviter: await identity.lookup(tx, read, invite.owner, safety) };
       const session = token();
       if (mine.pending) await doc(mine.pending).remove();
       await doc(key).remove();
@@ -101,38 +156,20 @@ module.exports = async function pair(db, read, uid, event) {
         const owner = event.own ? mine : peer;
         const photo = owner.visits?.[key]?.photo;
         requireValid(photo, "照片已撤回");
+        requireValid(
+          event.own || (await safety.status(photo)) === "pass",
+          "照片还在审核，暂时看不了",
+        );
         return { photo };
       } else {
         mine.visits = mine.visits || {};
         if (event.remove === true) delete mine.visits[key];
         else {
           const { date, review } = event;
-          const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
-          requireValid(
-            typeof date === "string" &&
-              /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-              Number.isFinite(Date.parse(date)) &&
-              new Date(date).toISOString().startsWith(date) &&
-              date <= today,
-            "请选择有效的用餐日期",
-          );
-          requireValid(
-            typeof review === "string" && review.length <= 100,
-            "评价限 100 字",
-          );
           const photo =
             event.photo === undefined
               ? mine.visits[key]?.photo || ""
               : event.photo;
-          requireValid(
-            typeof photo === "string" &&
-              photo.length <= 48000 &&
-              (!photo ||
-                (/^\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(photo) &&
-                  Buffer.from(photo, "base64").subarray(-2).toString("hex") ===
-                    "ffd9")),
-            "请使用较小的 JPEG 照片",
-          );
           mine.visits[key] = { date, review: review.trim(), photo };
           requireValid(
             Buffer.byteLength(JSON.stringify(mine.visits)) < 600000,
@@ -149,6 +186,10 @@ module.exports = async function pair(db, read, uid, event) {
       );
       const record = await read(tx.collection("restaurants").doc(event.id));
       requireValid(record && record._openid === uid, "只能分享自己的店铺");
+      requireValid(
+        !event.enabled || shopText(record) === screened,
+        "店铺刚刚有改动，请再分享一次",
+      );
       mine.shared = mine.shared.filter((id) => id !== event.id);
       if (event.enabled) mine.shared.push(event.id);
       else {
@@ -201,6 +242,15 @@ module.exports = async function pair(db, read, uid, event) {
   const { mine, peer } = state;
   const myArea = snap(mine.point);
   const peerArea = snap(peer.point);
+  const verdicts = new Map();
+  await Promise.all(
+    [mine, peer]
+      .flatMap((row) => Object.values(row.visits || {}))
+      .filter((visit) => visit.photo)
+      .map(async ({ photo }) =>
+        verdicts.set(photo, await safety.status(photo)),
+      ),
+  );
   async function loadShops(owner, ids, own) {
     const result = [];
     // Fetch only the fields shown on this map. Private notes and files stay private.
@@ -248,9 +298,16 @@ module.exports = async function pair(db, read, uid, event) {
         };
         const visit = (row) => {
           const v = row.visits?.[hash(_id)];
-          return v
-            ? { date: v.date, review: v.review, hasPhoto: !!v.photo }
-            : null;
+          if (!v) return null;
+          const passed = verdicts.get(v.photo) === "pass";
+          return {
+            date: v.date,
+            review: v.review,
+            hasPhoto: !!v.photo && (row === mine || passed),
+            ...(row === mine && v.photo && !passed
+              ? { photoStatus: verdicts.get(v.photo) }
+              : {}),
+          };
         };
         if (shop.shared) {
           shop.wish = !!mine.wishes?.includes(_id);
@@ -292,8 +349,11 @@ module.exports = async function pair(db, read, uid, event) {
       );
     }
     return {
-      self: await identity.lookup(tx, read, uid),
-      partner: await identity.lookup(tx, read, mine.peer),
+      self: await await identity.own(
+        await read(tx.collection("users").doc(me)),
+        safety,
+      ),
+      partner: await identity.lookup(tx, read, mine.peer, safety),
     };
   });
   const shops = own.concat(theirs);
@@ -324,6 +384,12 @@ module.exports = async function pair(db, read, uid, event) {
     shops,
     pick: ranked[0]?._id || null,
   };
+};
+
+module.exports.shopText = shopText;
+module.exports.isShared = async function (source, read, uid, id) {
+  const mine = await read(source.collection("pair_state").doc(hash(uid)));
+  return !!mine?.shared?.includes(id);
 };
 
 // Called by the owner-only restaurant delete transaction before deleting the record.

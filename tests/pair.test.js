@@ -128,6 +128,11 @@ test("两个页面通过 api 云函数完成分享卡片绑定、出发点和解
           init() {},
           database: () => db,
           getWXContext: () => ({ OPENID: uid }),
+          openapi: {
+            security: {
+              msgSecCheck: async () => ({ result: { suggest: "pass" } }),
+            },
+          },
         };
       return original.call(this, name, ...args);
     };

@@ -7,6 +7,7 @@ const { assertOwner, assertVersion, routeParams } = require("./policy");
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 const records = db.collection("restaurants");
+const pair = require("./pair");
 
 function rejection(message) {
   return Object.assign(new Error(message), { definitive: true });
@@ -25,6 +26,8 @@ async function readOptional(reference) {
     throw error;
   }
 }
+
+const safety = require("./safety").create(cloud, db, readOptional);
 
 async function getOwned(id, openid) {
   if (typeof id !== "string" || !id) throw rejection("记录编号无效");
@@ -64,13 +67,17 @@ async function cleanup(fileList) {
 }
 exports.main = async (event) => {
   try {
+    if (event.MsgType === "event" && event.Event === "wxa_media_check") {
+      await safety.receive(event);
+      return "success";
+    }
     const { OPENID: openid } = cloud.getWXContext();
     if (!openid) throw rejection("请在微信中登录后使用");
     switch (event.action) {
       case "pair":
         return {
           ok: true,
-          data: await require("./pair")(db, readOptional, openid, event),
+          data: await pair(db, readOptional, openid, event, safety),
         };
       case "login": {
         const id = crypto.createHash("sha256").update(openid).digest("hex");
@@ -80,7 +87,9 @@ exports.main = async (event) => {
           ok: true,
           data: {
             loggedIn: true,
-            profile: existing?.nickname ? identity.card(existing) : null,
+            profile: existing?.nickname
+              ? await identity.own(existing, safety)
+              : null,
             storagePrefix: "food/" + id + "/",
             character: (existing && existing.character) || "link",
           },
@@ -89,7 +98,7 @@ exports.main = async (event) => {
       case "profile": {
         return {
           ok: true,
-          data: await identity.save(db, readOptional, openid, event),
+          data: await identity.save(db, readOptional, openid, event, safety),
         };
       }
       case "list": {
@@ -144,11 +153,21 @@ exports.main = async (event) => {
             .createHash("sha256")
             .update(openid + String(event.requestId || crypto.randomUUID()))
             .digest("hex");
+        const receiptId = crypto
+          .createHash("sha256")
+          .update(openid + event.requestId)
+          .digest("hex");
+        // 已共享的店改名后伙伴会看到，先检查。已保存成功的重试不再检查。
+        let checked = false;
+        if (
+          event.id &&
+          (await pair.isShared(db, readOptional, openid, event.id)) &&
+          !(await readOptional(db.collection("save_requests").doc(receiptId)))
+        ) {
+          await safety.text(openid, 4, pair.shopText(data));
+          checked = true;
+        }
         const result = await db.runTransaction(async (transaction) => {
-          const receiptId = crypto
-            .createHash("sha256")
-            .update(openid + event.requestId)
-            .digest("hex");
           const receipt = transaction
             .collection("save_requests")
             .doc(receiptId);
@@ -167,6 +186,12 @@ exports.main = async (event) => {
               return { id, oldPhotos: [], version: old.version };
             assertVersion(old, event.version);
           } else if (event.id) throw rejection("记录已删除，请返回列表");
+          if (
+            old &&
+            !checked &&
+            (await pair.isShared(transaction, readOptional, openid, id))
+          )
+            throw rejection("这家店刚刚共享给伙伴，请再保存一次");
           const version = old ? (old.version || 1) + 1 : 1;
           await reference.set({
             data: {
@@ -203,7 +228,7 @@ exports.main = async (event) => {
           const old = (await reference.get()).data;
           assertOwner(old, openid);
           assertVersion(old, event.version);
-          await require("./pair").removeShop(
+          await pair.removeShop(
             transaction,
             readOptional,
             openid,

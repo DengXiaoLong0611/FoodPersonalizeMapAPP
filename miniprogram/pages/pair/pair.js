@@ -267,7 +267,7 @@ Page({
     wx.showModal({
       title: "分享「" + s.name + "」？",
       content:
-        "伙伴可以看到店名、分类、地址和地图点位，后续修改会同步。照片和备注仍私密。",
+        "伙伴可以看到店名、分类、地址和地图点位，后续修改会同步。这些文字会先经过微信内容安全检查。照片和备注仍私密。",
       success: (r) => {
         if (r.confirm) this.act("share", payload);
       },

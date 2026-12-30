@@ -85,13 +85,17 @@ npm run test:browser
 
 1. 微信开发者工具导入仓库根目录，将 `project.config.json` 的 `appid` 改为自己的小程序 AppID。
 2. 开通微信云开发，将 `miniprogram/config.js` 的 `env` 填为云环境 ID。
-3. 在云数据库创建 `users`、`restaurants`、`save_requests`、`pair_state` 四个集合。分别将权限改为自定义规则，粘贴根目录 `database.rules.json` 内容。数据由云函数校验身份后访问。
+3. 在云数据库创建 `users`、`restaurants`、`save_requests`、`pair_state`、`media_checks` 五个集合。分别将权限改为自定义规则，粘贴根目录 `database.rules.json` 内容。数据由云函数校验身份后访问。
 4. 为 `restaurants` 创建组合索引 `_openid` 升序与 `_id` 升序，支持个人分页查询。
 5. 云存储权限设置为“仅创建者可读写”，自定义规则示例见 `storage.rules.json`。上传需保持微信用户身份上下文。
 6. 右键 `cloudfunctions/api`，选择“上传并部署，云端安装依赖”。Node.js 运行环境选择 18 或更高，超时 20 秒，内存至少 256 MB。
 7. 在腾讯位置服务申请 WebService key，开通步行、骑行、驾车与公交路线权限。为 `api` 云函数设置环境变量 `TENCENT_MAP_KEY`，重新部署。若启用腾讯地图签名校验，需另行适配签名参数或使用服务支持的密钥校验配置。
 8. 微信公众平台添加“微信同声传译”插件，提供方 AppID `wx069ba97219f66d99`，对应 `app.json` 中 WechatSI 版本 `0.3.5`。以公众平台可授权版本为准。如暂不接语音，移除 `app.json` 的 `plugins` 配置，并将 `config.js` 的 `voiceEnabled` 改为 `false`，其余功能可运行。
 9. 微信公众平台按实际用途配置用户隐私保护指引，声明位置、选点、录音及照片功能，并申请当前类目所需的位置接口权限。用真机体验版验证授权和插件。
+
+10. 开启图片审核结果推送：开发者工具「云开发 → 设置 → 其他设置 → 消息推送」，推送模式选云函数，添加消息类型 `event`、事件类型 `wxa_media_check`，环境选当前环境，云函数选 `api`。不配置时，头像和用餐照片会一直显示审核中，伙伴看不到。
+
+昵称、共享店铺的名称和地址、用餐评价用 `security.msgSecCheck` 当场检查；头像和用餐照片用 `security.mediaCheckAsync` 异步检查，结果最晚 30 分钟推送。检查服务不可用时不会放行。私人备注和收藏照片只有本人可见，不送检。小程序未上架时文字检查每天限 100 次。隐私保护指引可参考[填写草稿](docs/隐私声明草稿.md)。
 
 腾讯地图请求由云函数发起。地图初始视角为深圳，保存位置支持中国大陆坐标，使用 GCJ-02，与微信地图一致。路线可用性取决于腾讯地图服务和实际地点，失败时页面会给出反馈。
 

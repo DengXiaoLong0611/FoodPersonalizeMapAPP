@@ -6,7 +6,7 @@
   <image wx:if="{{preview}}" src="{{preview}}" mode="aspectFit"/>
   <button bindtap="choose" disabled="{{busy}}">{{preview || existing?'更换照片':'添加一张照片'}}</button>
   <button wx:if="{{preview || existing}}" class="secondary" bindtap="removePhoto">移除照片</button>
-  <view class="subtitle">每家店保留你最近一次的日期、评价和一张缩略图。保存后伙伴可见，更新将替换你的上次记录。撤回店铺或解绑会清除双方的用餐记录。</view>
+  <view class="subtitle">每家店保留你最近一次的日期、评价和一张缩略图。评价和照片会先经过微信内容安全检查，照片通过后伙伴才能看到。更新将替换你的上次记录。撤回店铺或解绑会清除双方的用餐记录。</view>
   <button bindtap="save" disabled="{{busy || !id}}">保存并分享给伙伴</button>
   <button wx:if="{{editing}}" class="secondary" disabled="{{busy}}" bindtap="remove">删除我的用餐记录</button>
 </view>

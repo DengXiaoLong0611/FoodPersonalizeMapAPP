@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const { local } = require("./safety");
+const body = (avatar) => (avatar || "").split(",")[1] || "";
 const key = (uid) => crypto.createHash("sha256").update(uid).digest("hex");
 function card(row) {
   const character = row?.character === "zelda" ? "zelda" : "link";
@@ -8,10 +10,17 @@ function card(row) {
     character,
   };
 }
-async function lookup(tx, read, uid) {
-  return card(await read(tx.collection("users").doc(key(uid))));
+// 本人看到自己的头像和审核状态，别人只看到通过审核的头像。
+async function own(row, safety = local) {
+  const result = card(row);
+  return { ...result, avatarStatus: await safety.status(body(result.avatar)) };
 }
-async function save(db, read, uid, fields) {
+async function lookup(tx, read, uid, safety = local) {
+  const result = card(await read(tx.collection("users").doc(key(uid))));
+  if ((await safety.status(body(result.avatar))) !== "pass") result.avatar = "";
+  return result;
+}
+async function save(db, read, uid, fields, safety = local) {
   const { character, nickname, avatar } = fields;
   if (!["link", "zelda"].includes(character)) throw Error("请选择有效角色");
   const edit = nickname !== undefined || avatar !== undefined;
@@ -33,14 +42,17 @@ async function save(db, read, uid, fields) {
             .toString("hex") !== "ffd9"))
     )
       throw Error("请选择较小的 JPEG 头像");
+    await safety.text(uid, 1, nickname);
+    await safety.image(uid, 1, body(avatar));
   }
-  return db.runTransaction(async (tx) => {
+  const saved = await db.runTransaction(async (tx) => {
     const ref = tx.collection("users").doc(key(uid));
     const { _id, ...data } = (await read(ref)) || {};
     if (edit) Object.assign(data, { nickname: nickname.trim(), avatar });
     Object.assign(data, { _openid: uid, updatedAt: Date.now(), character });
     await ref.set({ data });
-    return card(data);
+    return data;
   });
+  return own(saved, safety);
 }
-module.exports = { card, lookup, save };
+module.exports = { card, own, lookup, save };

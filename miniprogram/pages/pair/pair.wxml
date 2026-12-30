@@ -61,7 +61,7 @@
           <button data-index="{{index}}" bindtap="wish">{{item.wish?'取消想吃':'♡ 想吃'}}</button>
           <button class="soft" data-index="{{index}}" bindtap="meal">{{item.visit?'编辑我的记录':'一起吃过'}}</button>
         </view>
-        <view wx:if="{{item.visit}}" class="fine">我 · {{item.visit.date}}　{{item.visit.review}}<text wx:if="{{item.visit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="me">　查看照片</text></view>
+        <view wx:if="{{item.visit}}" class="fine">我 · {{item.visit.date}}　{{item.visit.review}}<text wx:if="{{item.visit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="me">　查看照片</text><text wx:if="{{item.visit.photoStatus}}">{{item.visit.photoStatus==='pending'?'　照片审核中，通过后伙伴可见':item.visit.photoStatus==='reject'?'　照片没有通过审核，伙伴看不到':'　照片还没审核完，请重新添加'}}</text></view>
         <view wx:if="{{item.peerVisit}}" class="fine">伙伴 · {{item.peerVisit.date}}　{{item.peerVisit.review}}<text wx:if="{{item.peerVisit.hasPhoto}}" bindtap="showPhoto" data-index="{{index}}" data-owner="peer">　查看照片</text></view>
       </block>
       <button wx:if="{{item.own}}" disabled="{{busy}}" class="{{item.shared?'soft':''}}" data-index="{{index}}" bindtap="share">{{item.shared?'撤回共享':'分享到共同地图'}}</button>
