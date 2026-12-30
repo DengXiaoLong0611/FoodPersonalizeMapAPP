@@ -53,14 +53,14 @@ test("逐店授权、三种直线距离、隐私字段、停止分享、超时�
   assert.equal((await view("b")).apart, null);
   await point("b", b);
   const v = await view("b");
-  assert.equal(v.apart, distance(a, b));
+  assert.equal(v.apart, 3500);
   assert.equal(v.shops.length, 2);
   assert.deepEqual(
     v.shops.map((s) => s._id),
     ["b1", "a1"],
   );
   assert.equal(v.shops[1].fromMe, distance(b, shop));
-  assert.equal(v.shops[1].fromPeer, distance(a, shop));
+  assert.equal(v.shops[1].fromPeer, 2500);
   assert.equal(
     (await view("a")).shops.find((s) => s._id === "a2").fromPeer,
     null,
@@ -81,6 +81,38 @@ test("逐店授权、三种直线距离、隐私字段、停止分享、超时�
   await assert.rejects(share("a", "a1"));
   assert.equal((await view("c")).shops.length, 0);
   assert.equal((await view("a")).shops.length, 2);
+});
+
+test("伙伴在同一片区内移动时，对方看到的任何结果都不变", async () => {
+  const { run, bind, store } = fixture();
+  const session = await bind("a", "b");
+  // b 用很多假店围住 a，尝试反推位置。
+  for (let i = 0; i < 40; i++) {
+    const id = "b" + i;
+    await store.doc(id).set({
+      data: {
+        _openid: "b",
+        name: id,
+        latitude: 22.53 + (i % 7) * 0.0013,
+        longitude: 114.01 + (i % 11) * 0.0017,
+      },
+    });
+    await run("b", "share", { session, id, enabled: true });
+  }
+  await run("b", "point", {
+    session,
+    point: { latitude: 22.5391, longitude: 114.0287 },
+  });
+  const seen = async (latitude, longitude) => {
+    await run("a", "point", { session, point: { latitude, longitude } });
+    const { shops, apart, pick } = await run("b", "view");
+    return { shops, apart, pick };
+  };
+  const first = await seen(22.5331, 114.0181);
+  assert.deepEqual(await seen(22.5369, 114.0219), first);
+  assert.ok(first.shops.every((s) => s.fromPeer % 500 === 0));
+  assert.notDeepEqual(await seen(22.5531, 114.0481), first);
+  assert.equal((await run("a", "view")).pick, (await run("b", "view")).pick);
 });
 
 test("两个页面通过 api 云函数完成分享卡片绑定、出发点和解绑", async () => {
@@ -148,8 +180,8 @@ test("两个页面通过 api 云函数完成分享卡片绑定、出发点和解
     await one.act("point", { point: { latitude: 22.53, longitude: 114.05 } });
     uid = "two";
     await two.act("point", { point: { latitude: 22.54, longitude: 114.05 } });
-    assert.equal(two.data.visible[0].b, "0 m");
-    assert.equal(two.data.apart, "1.1 km");
+    assert.equal(two.data.visible[0].b, "约 500 m");
+    assert.equal(two.data.apart, "约 1.0 km");
     await two.act("leave");
     uid = "one";
     await one.refresh();

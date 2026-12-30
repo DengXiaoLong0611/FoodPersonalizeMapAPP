@@ -1,6 +1,8 @@
 const api = require("../../services/api");
 const { formatDistance } = require("../../utils/domain");
 const call = (op, fields) => api.call("pair", { op, ...fields });
+// 伙伴一侧的距离由云端模糊到约 500 米。
+const about = (m) => (m === null ? "—" : "约 " + formatDistance(m));
 const clock = (ms) => {
   const d = new Date(ms);
   return [d.getHours(), d.getMinutes()]
@@ -94,11 +96,16 @@ Page({
         this.timer = setTimeout(() => this.refresh(), 500);
         return;
       }
+      const shops = r.shops.map((s) => ({
+        ...s,
+        a: s.fromMe === null ? "—" : formatDistance(s.fromMe),
+        b: about(s.fromPeer),
+      }));
       this.setData({
         bound: true,
         self: r.self || null,
         partner: r.partner || null,
-        pick: r.shops.find((s) => s._id === r.pick) || null,
+        pick: shops.find((s) => s._id === r.pick) || null,
         photo: "",
         session: r.session,
         invite: "",
@@ -108,12 +115,8 @@ Page({
         mine: stamp(r.mine),
         peer: stamp(r.peer),
         hasPoint: !!r.mine,
-        apart: r.apart === null ? "双方分享后可见" : formatDistance(r.apart),
-        shops: r.shops.map((s) => ({
-          ...s,
-          a: s.fromMe === null ? "—" : formatDistance(s.fromMe),
-          b: s.fromPeer === null ? "—" : formatDistance(s.fromPeer),
-        })),
+        apart: r.apart === null ? "双方分享后可见" : about(r.apart),
+        shops,
       });
       this.render();
       this.timer = setTimeout(
@@ -312,7 +315,7 @@ Page({
       wx.showModal({
         title: "用这个出发点计算距离？",
         content:
-          "云端使用一次选定的位置计算双人和共享店铺距离。伙伴看到距离和时间，可能据此推测位置。1 小时有效，可随时停止。",
+          "云端使用一次选定的位置计算双人和共享店铺距离。伙伴只看到约 500 米精度的距离和时间，仍可能据此推测你在哪一片。1 小时有效，可随时停止。",
         success: (r) => {
           if (r.confirm)
             this.act("point", { session, point: { latitude, longitude } });

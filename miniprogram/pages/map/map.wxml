@@ -90,7 +90,7 @@
     <view class="row between">
       <view>
         <view class="muted">📍 直线 {{item.distanceLabel}}</view>
-        <view class="muted">{{item.routeLabel}}</view>
+        <view class="muted">点开查看步行、骑行等路线</view>
       </view>
       <text class="link">去翻翻记忆 →</text>
     </view>

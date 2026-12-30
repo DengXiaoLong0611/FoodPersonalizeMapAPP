@@ -17,6 +17,7 @@ Page({
     routing: false,
     distanceLabel: "待定位",
     location: null,
+    fromHome: false,
   },
   onLoad(options) {
     this.id = options.id;
@@ -27,7 +28,12 @@ Page({
     this.clock = setInterval(() => {
       if (this.data.route)
         this.setData({ "route.arrival": d.arrival(this.data.route.duration) });
-      if (Date.now() - (this.lastRouteAt || 0) > 120000) this.queryRoute();
+      // 只有驾车受实时路况影响，其他方式不必反复查询。
+      if (
+        this.data.mode === "driving" &&
+        Date.now() - (this.lastRouteAt || 0) > 120000
+      )
+        this.queryRoute();
     }, 30000);
   },
   onHide() {
@@ -40,6 +46,7 @@ Page({
   },
   async load() {
     this.setData({ loading: true, error: "" });
+    const before = this.data.record;
     try {
       const record = await api.call("get", { id: this.id });
       this.setData({
@@ -47,17 +54,33 @@ Page({
         likeLevel: d.likeLevel(record),
         character: api.character(),
       });
+      this.resumeRoute(before, record);
     } catch (error) {
       this.setData({ error: error.message });
     } finally {
       this.setData({ loading: false });
     }
   },
+  // 沿用地图页的出发点；从编辑页回来时，仅在店址变了或还没有结果时重查。
+  resumeRoute(before, record) {
+    const home = getApp().globalData.origin;
+    const location = this.data.location || home;
+    if (!location || !this.active) return;
+    const moved =
+      before &&
+      (before.latitude !== record.latitude ||
+        before.longitude !== record.longitude);
+    if (this.data.location && this.data.route && !moved) return;
+    if (!this.data.location) this.setData({ fromHome: true });
+    this.updatePosition(location);
+    this.queryRoute();
+  },
   locate() {
     wx.getLocation({
       type: "gcj02",
       success: (p) => {
         if (!this.active) return;
+        this.setData({ fromHome: false });
         this.updatePosition(p);
         this.queryRoute();
       },
@@ -121,7 +144,7 @@ Page({
   },
   edit() {
     wx.navigateTo({
-      url: "/pages/edit/edit?id=" + encodeURIComponent(this.id),
+      url: "/pages/revise/revise?id=" + encodeURIComponent(this.id),
     });
   },
   preview(e) {

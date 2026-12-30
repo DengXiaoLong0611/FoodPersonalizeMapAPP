@@ -34,6 +34,9 @@
           {{item.label}}
         </view>
       </view>
+      <view wx:if="{{fromHome}}" class="muted">
+        从美食地图里的出发点计算，点「定位并查路线」可更新
+      </view>
       <view wx:if="{{routing}}" class="loading">正在查询路线…</view>
       <view wx:if="{{routeError}}" class="error" bindtap="queryRoute">
         {{routeError}}

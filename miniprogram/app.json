@@ -4,6 +4,7 @@
     "pages/edit/edit",
     "pages/profile/profile",
     "pages/detail/detail",
+    "pages/revise/revise",
     "pages/pair/pair",
     "pages/origin/origin",
     "pages/meal/meal"

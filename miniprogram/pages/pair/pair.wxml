@@ -1,6 +1,6 @@
 <template name="identity"><view class="identity"><image wx:if="{{person.avatar}}" src="{{person.avatar}}" class="face"/><view wx:else class="face"><image src="{{person.character==='zelda'?'/assets/princess-moods.jpg':'/assets/hero-moods.jpg'}}"/></view><view>{{person.nickname}}</view><view class="fine">{{person.character==='zelda'?'小公主':'小勇者'}}</view></view></template>
 <view class="page">
-  <view class="cover">
+  <view class="duo-head">
     <view><view class="eyebrow">饭饭小地图　/　双人手帐</view><view class="title">我的伙伴</view></view>
     <view wx:if="{{!bound}}" class="portraits"><view class="face hero-face"><image src="/assets/hero-moods.jpg"/></view><view class="face princess-face"><image src="/assets/princess-moods.jpg"/></view></view>
   </view>
@@ -27,7 +27,7 @@
     </view>
   </block>
   <block wx:else>
-    <view class="cover"><template is="identity" data="{{person:self}}"/><view class="middle"><view>{{apart}}</view><text class="fine">两人直线距离</text></view><template is="identity" data="{{person:partner}}"/></view>
+    <view class="duo-head"><template is="identity" data="{{person:self}}"/><view class="middle"><view>{{apart}}</view><text class="fine">两人大致距离</text></view><template is="identity" data="{{person:partner}}"/></view>
     <view class="paper green">
 
       <view class="fine">我 · {{mine}}　伙伴 · {{peer}}</view>
@@ -44,7 +44,7 @@
       <view class="eyebrow">今晚吃什么</view>
       <block wx:if="{{pick}}">
         <view class="heading">{{pick.name}}</view>
-        <view>距我 {{pick.fromMe}} 米 · 距伙伴 {{pick.fromPeer}} 米</view>
+        <view>距我 {{pick.a}} · 距伙伴 {{pick.b}}</view>
         <view class="fine">优先让更远的一方少走，再比较双方距离差。</view>
       </block>
       <view wx:else>分享一家店，两人都设置出发点后即可推荐。</view>

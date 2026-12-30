@@ -93,8 +93,8 @@ test("局域网主客隔离、扫码一次绑定、重启恢复、逐店共享�
   assert.equal(view.partner.nickname, "甲");
   assert.equal(view.self.nickname, "乙");
   assert.equal(view.shops[0].name, "测试店");
-  assert.equal(view.apart, 1112);
-  assert.equal(view.shops[0].fromPeer, 0);
+  assert.equal(view.apart, 1000);
+  assert.equal(view.shops[0].fromPeer, 500);
   assert.equal(view.shops[0].fromMe, 1112);
   await call("guest", "leave", { session });
   assert.equal((await call("host", "view")).bound, false);

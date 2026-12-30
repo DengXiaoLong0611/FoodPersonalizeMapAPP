@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "编辑这份记忆",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "mood": "/components/mood/mood"
+  }
+}

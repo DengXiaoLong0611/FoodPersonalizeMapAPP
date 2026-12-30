@@ -18,7 +18,6 @@ Page({
   onShow() {
     this.setData({ character: api.character() });
     this.active = true;
-    this.routeCache = {};
     this.load();
   },
   onHide() {
@@ -72,9 +71,6 @@ Page({
     );
     const items = visible.map((r) => ({
       ...r,
-      routeLabel:
-        (this.routeCache && this.routeCache[r._id]) ||
-        (this.data.location ? "步行路线查询中…" : "步行路线待定位"),
       distanceLabel: d.formatDistance(r.meters),
       likeLevel: d.likeLevel(r),
       dishLabel: (r.dishes || []).map((d) => d.name).join(" · "),
@@ -99,42 +95,6 @@ Page({
         },
       })),
     });
-    this.fillRoutes();
-  },
-  async fillRoutes() {
-    if (!this.data.location || !this.active || this.fetchingRoutes) return;
-    this.fetchingRoutes = true;
-    this.routeCache = this.routeCache || {};
-    const origin = this.data.location;
-    try {
-      for (const record of this.data.visible) {
-        if (!this.active || d.distance(origin, this.data.location) > 80) break;
-        if (this.routeCache[record._id]) continue;
-        let label;
-        try {
-          const route = await api.call("route", {
-            id: record._id,
-            mode: "walking",
-            from: { latitude: origin.latitude, longitude: origin.longitude },
-          });
-          label =
-            "步行 " +
-            d.formatDistance(route.distance) +
-            " · " +
-            Math.max(1, Math.ceil(route.duration / 60)) +
-            " 分钟";
-        } catch (error) {
-          label = "步行路线暂不可用，详情中重试";
-        }
-        if (!this.active || d.distance(origin, this.data.location) > 80) break;
-        this.routeCache[record._id] = label;
-        const index = this.data.visible.findIndex((r) => r._id === record._id);
-        if (index >= 0)
-          this.setData({ ["visible[" + index + "].routeLabel"]: label });
-      }
-    } finally {
-      this.fetchingRoutes = false;
-    }
   },
   search(e) {
     this.setData({ query: e.detail.value });
@@ -151,7 +111,10 @@ Page({
     });
   },
   useOrigin(position) {
-    this.routeCache = {};
+    getApp().globalData.origin = {
+      latitude: position.latitude,
+      longitude: position.longitude,
+    };
     this.setData({
       location: position,
       latitude: position.latitude,

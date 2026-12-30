@@ -3,6 +3,7 @@ const escapeText = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const dist = (m) =>
   m == null ? "—" : m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km";
+const about = (m) => (m == null ? "—" : "约 " + dist(m));
 const btn = (op, text, cls = "") =>
   '<button class="' + cls + '" data-op="' + op + '">' + text + "</button>";
 const role = location.hash.slice(1);
@@ -120,7 +121,7 @@ export function panel(user, lan = null) {
   function people(r) {
     const middle =
       '<div class="apart"><strong>' +
-      (r.bound ? dist(r.apart) : "♡") +
+      (r.bound ? about(r.apart) : "♡") +
       "</strong><small>" +
       (r.bound ? "两人直线距离" : "等待绑定") +
       "</small></div>";
@@ -228,7 +229,7 @@ export function panel(user, lan = null) {
         "</b><br>距我 " +
         dist(best.fromMe) +
         "　距伙伴 " +
-        dist(best.fromPeer) +
+        about(best.fromPeer) +
         "<br><small>按两人中更远的距离从小到大推荐，同分时选距离差更小的店。</small>"
       : "今晚吃什么？共享店铺并设置两个出发点后即可推荐。";
     el(".tabs").innerHTML = ["共同地图", "我的店", "伙伴的店", "都想吃", "吃过"]
@@ -307,7 +308,7 @@ export function panel(user, lan = null) {
             (s.own ? (s.shared ? "我已分享" : "仅自己") : "伙伴分享") +
             "</small></div>距我 " +
             dist(s.fromMe) +
-            (s.shared ? "　距伙伴 " + dist(s.fromPeer) : "") +
+            (s.shared ? "　距伙伴 " + about(s.fromPeer) : "") +
             "<nav>" +
             btn("focus", "看位置") +
             (s.shared

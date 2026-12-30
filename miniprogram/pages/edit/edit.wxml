@@ -4,6 +4,9 @@
   <view class="subtitle">店铺、招牌菜，还有你独家的口味笔记。</view>
   <view wx:if="{{pending}}" class="error">
     上一笔保存尚未确认，点击底部保存按钮重试。当前内容已锁定，防止重复记录。
+    <button class="secondary small" disabled="{{saving}}" bindtap="abandon">
+      一直不成功？先放下这一笔
+    </button>
   </view>
   <view wx:if="{{loading}}" class="loading">正在打开记录…</view>
   <view class="card">

@@ -4,6 +4,16 @@ const { distance } = require("./domain");
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
 const token = () => crypto.randomBytes(16).toString("hex");
 const hour = 3600000;
+// 先把出发点归到约 500 米的格子再算距离。只对结果取整不够：
+// 伙伴可以放很多店、反复移动自己，从取整的分界处反推出精确位置。
+const CELL = 0.005;
+const snap = (p) =>
+  p && {
+    latitude: Math.round(p.latitude / CELL) * CELL,
+    longitude: Math.round(p.longitude / CELL) * CELL,
+  };
+const coarse = (m) =>
+  m === null ? null : Math.max(500, Math.round(m / 500) * 500);
 function requireValid(ok, message = "绑定已变化，请刷新") {
   if (!ok) throw Object.assign(new Error(message), { definitive: true });
 }
@@ -189,6 +199,8 @@ module.exports = async function pair(db, read, uid, event) {
       ? state
       : {};
   const { mine, peer } = state;
+  const myArea = snap(mine.point);
+  const peerArea = snap(peer.point);
   async function loadShops(owner, ids, own) {
     const result = [];
     // Fetch only the fields shown on this map. Private notes and files stay private.
@@ -251,7 +263,7 @@ module.exports = async function pair(db, read, uid, event) {
         result.push({
           ...shop,
           fromMe: distance(mine.point, shop),
-          fromPeer: shop.shared ? distance(peer.point, shop) : null,
+          fromPeer: shop.shared ? coarse(distance(peerArea, shop)) : null,
         });
       }
       if (own && data.length < 100) break;
@@ -286,13 +298,19 @@ module.exports = async function pair(db, read, uid, event) {
   });
   const shops = own.concat(theirs);
   // Same answer for both accounts, even when their lists arrive in opposite order.
+  // Ranked by area too, so the order cannot reveal an exact point.
   const ranked = shops
-    .filter((s) => s.shared && s.fromPeer !== null && s.fromMe !== null)
+    .filter((s) => s.shared && myArea && peerArea)
+    .map((s) => {
+      const ends = [distance(myArea, s), distance(peerArea, s)];
+      return {
+        _id: s._id,
+        far: Math.max(...ends),
+        gap: Math.abs(ends[0] - ends[1]),
+      };
+    })
     .sort(
-      (a, b) =>
-        Math.max(a.fromPeer, a.fromMe) - Math.max(b.fromPeer, b.fromMe) ||
-        Math.abs(a.fromPeer - a.fromMe) - Math.abs(b.fromPeer - b.fromMe) ||
-        a._id.localeCompare(b._id),
+      (a, b) => a.far - b.far || a.gap - b.gap || a._id.localeCompare(b._id),
     );
   const stamp = (p) => (p ? { at: p.at, until: p.until } : null);
   return {
@@ -302,7 +320,7 @@ module.exports = async function pair(db, read, uid, event) {
     now: Date.now(),
     mine: stamp(mine.point),
     peer: stamp(peer.point),
-    apart: distance(mine.point, peer.point),
+    apart: coarse(distance(myArea, peerArea)),
     shops,
     pick: ranked[0]?._id || null,
   };
